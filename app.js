@@ -230,11 +230,34 @@ function todayHtml() {
   return `<section class="today"><h2>Para hoy</h2>${steps ? `<ol>${steps}</ol>` : '<p>Todo hecho. Si te apetece más, elige abajo.</p>'}</section>`
 }
 
+const LIST_FILTERS = { all: 'Todos', todo: 'Por hacer', improve: 'Por mejorar', full: 'Perfectos' }
+let listFilter = 'all'
+
+function listStateOf(ex) {
+  if (store.drafts[ex.id] || !store.results[ex.id]) return 'todo'
+  return bestPoints(ex) === maxPoints(ex) ? 'full' : 'improve'
+}
+
+function rowHtml(ex) {
+  const state = listStateOf(ex)
+  const share = store.results[ex.id] ? 100 * bestPoints(ex) / maxPoints(ex) : 0
+  const status = store.drafts[ex.id] ? '<span class="tag">A medias</span>'
+    : store.results[ex.id] ? `<span class="score">${bestPoints(ex)}/${maxPoints(ex)}</span>`
+    : '<span class="sr">Sin hacer</span>'
+  return `<li data-state="${state}"><a href="#ejercicio-${ex.id}"><i class="ring" style="--share: ${share}%" aria-hidden="true"></i><span lang="en">${ex.title}</span>${status}</a></li>`
+}
+
+function filterList(filter) {
+  listFilter = filter
+  view.querySelectorAll('.filters button').forEach(button => button.setAttribute('aria-pressed', button.dataset.filter === filter))
+  view.querySelectorAll('.exercises li').forEach(row => row.hidden = filter !== 'all' && row.dataset.state !== filter)
+}
+
 function renderHome(part) {
   try { localStorage.setItem(`${STORE_KEY}-part`, part) } catch { /* solo es comodidad */ }
   refresh = () => repaint(() => renderHome(part))
   const ofPart = n => EXERCISES.filter(ex => ex.part === n)
-  const tabs = Object.entries(PARTS).map(([n, { name, hint }]) => {
+  const tabs = Object.entries(PARTS).map(([n, { name }]) => {
     const list = ofPart(Number(n))
     const done = list.filter(ex => store.results[ex.id]).length
     const accuracy = recentAccuracy(list)
@@ -242,19 +265,14 @@ function renderHome(part) {
     return `<a class="part" href="#parte-${n}" ${Number(n) === part ? 'aria-current="true"' : ''}>
       <span class="part-n"><span class="sr">Parte </span>${n}</span>
       <strong lang="en">${name}</strong>
-      <span class="part-hint">${hint}</span>
       <span class="ticks" aria-hidden="true">${ticks}</span>
       <span class="part-done">${done} de ${list.length}${accuracy === null ? '' : ` · <b>${accuracy} %</b> de acierto`}</span>
     </a>`
   }).join('')
 
-  const rows = ofPart(part).map(ex => {
-    const result = store.results[ex.id]
-    const status = store.drafts[ex.id] ? '<span class="tag">A medias</span>'
-      : result ? `<span class="score ${bestPoints(ex) === maxPoints(ex) ? 'full' : ''}">${bestPoints(ex)}/${maxPoints(ex)}</span>`
-      : '<span class="sr">Sin hacer</span>'
-    return `<li><a href="#ejercicio-${ex.id}"><span lang="en">${ex.title}</span>${status}</a></li>`
-  }).join('')
+  const countIn = filter => ofPart(part).filter(ex => filter === 'all' || listStateOf(ex) === filter).length
+  const filters = Object.entries(LIST_FILTERS).map(([filter, name]) =>
+    `<button data-filter="${filter}" ${countIn(filter) ? '' : 'disabled'}>${name} <span>${countIn(filter)}</span></button>`).join('')
 
   const scores = examScores().slice(-4)
   const next = ofPart(part).find(ex => store.drafts[ex.id]) ?? nextExercise(part)
@@ -262,14 +280,24 @@ function renderHome(part) {
     ${todayHtml()}
     <h1 class="ask">¿Qué parte practicas hoy?</h1>
     <div class="parts">${tabs}</div>
+    <div class="home">
+    <div class="start">
     <a class="next" href="#ejercicio-${next.id}">
       <strong lang="en">${next.title}</strong>
       <span class="preview" lang="en">${previewHtml(next)}</span>
       <span class="btn">${store.drafts[next.id] ? 'Continuar' : store.results[next.id] ? 'Repetir' : 'Empezar'}</span>
     </a>
     <a class="exam" href="#simulacro"><strong>${loadExam() ? 'Continuar el simulacro' : 'Simulacro de examen'}</strong><span>${scores.length ? `Tus notas sobre 36: ${scores.map(({ total }) => total).join(' · ')}. Último nivel: ${levelOf(scores.at(-1).useOfEnglish).name}` : 'Como el digital: por partes, con reloj y nota sobre 36'}</span></a>
-    <h2>Todos los de la parte ${part}</h2>
-    <ol class="exercises">${rows}</ol>`
+    </div>
+    <section class="list">
+      <h2>Elige ejercicio</h2>
+      <p class="muted">${PARTS[part].hint}</p>
+      <div class="filters" role="group" aria-label="Filtrar ejercicios">${filters}</div>
+      <ol class="exercises ${part === 4 ? 'short' : ''}">${ofPart(part).map(rowHtml).join('')}</ol>
+    </section>
+    </div>`
+  view.querySelectorAll('.filters button').forEach(button => button.onclick = () => filterList(button.dataset.filter))
+  filterList(countIn(listFilter) ? listFilter : 'all')
 }
 
 // El siguiente sin hacer; si están todos hechos, el que sigue al actual.
