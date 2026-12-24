@@ -40,6 +40,15 @@ function part(number, source) {
   })
 }
 
+// Qué hay que saber en cada hueco: una letra por hueco, `1-1 cfccpemn`.
+function classify(source) {
+  const exercises = new Map(EXERCISES.map(ex => [ex.id, ex]))
+  for (const line of source.trim().split('\n')) {
+    const [id, letters] = line.split(' ')
+    exercises.get(id).gaps.forEach((gap, i) => { gap.type = letters[i] })
+  }
+}
+
 // Respuestas que también valen al escribir. Una línea por hueco: `2-7-3 = una | otra`.
 // En la parte 4 van todas, la principal primero, y « / » separa las dos mitades que puntúan.
 function accept(source) {
