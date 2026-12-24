@@ -266,4 +266,23 @@ accept(String.raw`
 2-26-7 = irrespective
 2-27-3 = as | since
 2-27-7 = feeling | getting | becoming | seeming
+3-26-3 = skepticism
+4-30-1 = the most successful / there has | the most successful / there had | the most successful festival / there has | the most successful one / there has | the most successful that / there has
+4-30-2 = mild / in comparison with | mild / in comparison to | mild / by comparison with | mild / by comparison to
+4-30-3 = not nearly / as good as | not nearly / so good as
+4-30-4 = is alleged / to have stolen | is alleged / to have taken
+4-30-5 = a warning about / the dangers of | a warning regarding / the dangers of | a warning concerning / the dangers of | a warning on / the dangers of | a warning of / the dangers of | warnings about / the dangers of
+4-30-6 = was dropped / in the light of | was dropped / in light of | was abandoned / in the light of | was abandoned / in light of | was scrapped / in the light of | was scrapped / in light of | was shelved / in the light of | was shelved / in light of | was cancelled / in the light of | was cancelled / in light of
+4-31-1 = no time / should you leave | no time / must you leave | no time / may you leave | no time / can you leave | no time / are you to leave
+4-31-2 = was supposed / to be finished | was supposed / to have been finished | was supposed / to be completed | was supposed / to be ready
+4-31-3 = receive a certificate / on completion of | receive a certificate / upon completion of | get a certificate / on completion of | get a certificate / upon completion of
+4-31-4 = no harm / in asking
+4-31-5 = far as Tom / is concerned | far as Tom / was concerned
+4-31-6 = had reservations / about giving | had some reservations / about giving | had its reservations / about giving | had their reservations / about giving | had reservations / about offering | had reservations / about whether to give
+4-32-1 = paid any attention / to what | paid attention / to what | was paying attention / to what | was paying any attention / to what
+4-32-2 = had every / right to complain | had every / reason to complain | had every / justification for complaining | had every / justification to complain | had every / justification in complaining
+4-32-3 = is not open / to further | is not open / to any further | is no longer / open to | is not open / for further | is no longer / open for
+4-32-4 = as difficult as / I had expected | as difficult as / I expected | as hard as / I had expected | as hard as / I expected | so difficult as / I had expected | so hard as / I had expected
+4-32-5 = have run / out of | have completely run / out of
+4-32-6 = no matter how / often I remind | no matter how / frequently I remind
 `)

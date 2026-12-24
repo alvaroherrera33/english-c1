@@ -106,4 +106,10 @@ classify(`
 1-26 mmmmcmjj
 2-26 rvneeenp
 2-27 renvpege
+1-27 cccpmevc
+3-26 ssssssxs
+3-27 swxsbsxs
+4-30 kkkace
+4-31 iaeeeg
+4-32 cejkfn
 `)
