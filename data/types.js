@@ -112,4 +112,12 @@ classify(`
 4-30 kkkace
 4-31 iaeeeg
 4-32 cejkfn
+2-28 rnevkeer
+2-29 brfqfenp
+2-30 erfninqp
+2-31 egekfnoe
+4-33 fefnce
+4-34 eepeee
+4-35 eeeece
+4-36 cbceec
 `)
