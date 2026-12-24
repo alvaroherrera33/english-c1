@@ -1,8 +1,8 @@
 const PARTS = {
   1: { name: 'Multiple-choice cloze', hint: 'Vocabulario: colocaciones, phrasal verbs y expresiones.', task: 'Elige la palabra que mejor encaja en cada hueco.' },
   2: { name: 'Open cloze', hint: 'Gramática: preposiciones, conectores, relativos y auxiliares.', task: 'Completa cada hueco con la palabra que falta.' },
-  3: { name: 'Word formation', hint: 'Derivación: prefijos, sufijos y categoría de palabra.', task: 'Elige la forma correcta de la palabra en mayúsculas.' },
-  4: { name: 'Key word transformations', hint: 'Reformular una frase usando una palabra dada.', task: 'Completa la segunda frase para que signifique lo mismo que la primera, usando la palabra clave.' },
+  3: { name: 'Word formation', hint: 'Derivación: prefijos, sufijos y categoría de palabra.', task: 'Elige la forma correcta de la palabra en mayúsculas.', writeTask: 'Escribe la forma correcta de la palabra en mayúsculas.' },
+  4: { name: 'Key word transformations', hint: 'Reformular una frase usando una palabra dada.', task: 'Completa la segunda frase para que signifique lo mismo que la primera, usando la palabra clave.', writeTask: 'Completa la segunda frase con 3 a 6 palabras, incluida la palabra clave sin cambiarla.' },
 }
 const INTERVALS = [0, 1, 3, 7, 16, 35]
 const STORE_KEY = 'use-of-english-c1'
@@ -70,14 +70,14 @@ function dayFromNow(days) {
   return d.getTime()
 }
 
-// Frase del texto que rodea al hueco, con los demás huecos ya resueltos.
-function contextOf({ ex, id }) {
+// Texto que rodea al hueco, con los demás ya resueltos; `sentences` cuenta desde la suya hacia atrás.
+function contextOf({ ex, id }, sentences = 1) {
   const pieces = ex.paragraphs.find(p => p.some(x => x.id === id))
   const at = pieces.findIndex(x => x.id === id)
   const text = list => list.map(x => x.answer ?? x).join('')
   const sentenceEnd = /(?<=[.!?])\s/
   return {
-    before: text(pieces.slice(0, at)).split(sentenceEnd).at(-1),
+    before: text(pieces.slice(0, at)).split(sentenceEnd).slice(-sentences).join(' '),
     after: text(pieces.slice(at + 1)).split(sentenceEnd)[0],
   }
 }
@@ -91,8 +91,9 @@ const lookupHtml = gap => `<a class="lookup" href="https://www.wordreference.com
 
 // Motivo por el que falla justo la opción elegida.
 function trapHtml(gap, picked) {
-  const trap = gap.traps[gap.options.indexOf(picked) - 1]
-  return trap ? `<p class="trap"><s lang="en">${esc(picked)}</s> ${esc(trap)}</p>` : ''
+  if (!picked) return ''
+  const trap = gap.traps[gap.options.indexOf(picked) - 1] ?? 'fue lo que escribiste.'
+  return `<p class="trap"><s lang="en">${esc(picked)}</s> ${esc(trap)}</p>`
 }
 
 // Arranque del ejercicio, con sus huecos vacíos.
@@ -120,7 +121,7 @@ const dueCards = () => misses().filter(({ miss }) => miss.due <= Date.now())
 function renderNav() {
   const { page: here } = currentPage()
   const link = (path, label, count) => {
-    const active = path === here || (path === 'inicio' && !['fallos', 'tarjetas'].includes(here))
+    const active = path === here || (path === 'fallos' && here === 'repaso') || (path === 'inicio' && !['fallos', 'repaso', 'tarjetas'].includes(here))
     return `<a href="#${path}" ${active ? 'aria-current="page"' : ''}>${label}${count ? `<span class="count">${count}</span>` : ''}</a>`
   }
   const pending = misses().filter(({ miss }) => !miss.solved).length
@@ -128,7 +129,7 @@ function renderNav() {
     link('inicio', 'Practicar') + link('fallos', 'Fallos', pending) + link('tarjetas', 'Tarjetas', dueCards().length)
 }
 
-// Direcciones: #inicio, #parte-2, #ejercicio-1-3, #fallos, #fallos-2, #tarjetas, #sincronizar
+// Direcciones: #inicio, #parte-2, #ejercicio-1-3, #fallos, #fallos-2, #repaso, #repaso-2, #simulacro, #tarjetas, #sincronizar
 function currentPage() {
   const [page, ...rest] = location.hash.slice(1).split('-')
   return { page, arg: rest.join('-') }
@@ -139,9 +140,11 @@ function route() {
   onKey = null
   refresh = null
   const { page, arg } = currentPage()
-  view.className = ['ejercicio', 'fallos', 'tarjetas', 'sincronizar'].includes(page) ? 'column' : ''
+  view.className = ['ejercicio', 'fallos', 'repaso', 'simulacro', 'tarjetas', 'sincronizar'].includes(page) ? 'column' : ''
   if (page === 'ejercicio' && exerciseById.has(arg)) renderExercise(exerciseById.get(arg))
   else if (page === 'fallos') renderMisses(Number(arg) || 0)
+  else if (page === 'repaso') startReview(Number(arg) || 0)
+  else if (page === 'simulacro') { const exam = loadExam(); exam ? renderExam(exam) : renderExamIntro() }
   else if (page === 'tarjetas') startCards(dueCards(), true)
   else if (page === 'sincronizar') renderSync()
   else renderHome(page === 'parte' && PARTS[arg] ? Number(arg) : lastPart())
@@ -189,6 +192,7 @@ function renderHome(part) {
       <span class="preview" lang="en">${previewHtml(next)}</span>
       <span class="btn">${store.drafts[next.id] ? 'Continuar' : store.results[next.id] ? 'Repetir' : 'Empezar'}</span>
     </a>
+    <a class="exam" href="#simulacro"><strong>${loadExam() ? 'Continuar el simulacro' : 'Simulacro de examen'}</strong><span>Las cuatro partes seguidas, con reloj y nota sobre 36</span></a>
     <h2>Todos los de la parte ${part}</h2>
     <ol class="exercises">${rows}</ol>
     <footer class="backup">
@@ -240,88 +244,151 @@ async function importBackup({ target }) {
   }
 }
 
-// ---------- Ejercicio ----------
+// ---------- Hojas de respuesta ----------
 
-function renderExercise(ex) {
-  const answers = { ...store.drafts[ex.id] }
-  const choices = new Map(ex.gaps.map(gap => [gap.id, shuffle(gap.options)]))
-  const total = ex.gaps.length
-  refresh = changed => { if (changed.includes(ex.id) && !menuOwner && !Object.keys(answers).length) repaint(() => renderExercise(ex)) }
+const WRITE_KEY = `${STORE_KEY}-write`
+const inWriteMode = () => { try { return localStorage.getItem(WRITE_KEY) === '1' } catch { return false } }
 
-  const gapHtml = gap => {
-    const button = `<button class="gap" data-gap="${gap.id}" aria-haspopup="listbox"></button>`
-    return ex.part === 3 ? `<span class="pair">${button}<span class="key">${gap.key}</span></span>` : button
-  }
-  const lineHtml = pieces => pieces.map(x => typeof x === 'string' ? esc(x) : gapHtml(x)).join('')
-  const body = ex.part === 4
-    ? `<ol class="transforms" lang="en">${ex.paragraphs.map(pieces => {
-        const { original, key } = pieces.find(x => x.id)
-        return `<li><p>${esc(original)}</p><p class="key">${key}</p><p>${lineHtml(pieces)}</p></li>`
-      }).join('')}</ol>`
-    : `<div class="text" lang="en">${ex.paragraphs.map(p => `<p>${lineHtml(p)}</p>`).join('')}</div>`
+// 'd y 's son ambiguos: se prueban las dos lecturas.
+const AMBIGUOUS = [{ d: ' had', s: ' is' }, { d: ' would', s: ' has' }]
 
-  view.innerHTML = `
-    <a class="back" href="#parte-${ex.part}">Parte ${ex.part}: <span lang="en">${PARTS[ex.part].name}</span></a>
-    <h1 lang="en">${ex.title}</h1>
-    <p class="task">${PARTS[ex.part].task} En blanco cuenta como fallo.</p>
-    <div id="result" aria-live="polite"></div>
-    ${body}
-    <div class="bar"><span id="left"></span><span class="ticks" aria-hidden="true">${ex.gaps.map(() => '<i></i>').join('')}</span><button class="btn" id="check">Corregir</button></div>
-    <section id="review"></section>`
+function normalize(text, { d, s }) {
+  return text.toLowerCase().replace(/[’‘´`]/g, "'").replace(/,/g, ' ').replace(/[.;:!?]+\s*$/, '').trim().replace(/\s+/g, ' ')
+    .replace(/\bcan't\b|\bcan not\b/g, 'cannot').replace(/\bwon't\b/g, 'will not').replace(/n't\b/g, ' not')
+    .replace(/'ve\b/g, ' have').replace(/'ll\b/g, ' will').replace(/'re\b/g, ' are').replace(/'m\b/g, ' am')
+    .replace(/'d\b/g, d).replace(/'s\b/g, s)
+}
 
+const sameAnswer = (a, b) => AMBIGUOUS.some(reading => normalize(a, reading) === normalize(b, reading))
+const isRight = (gap, value) => Boolean(value) && [gap.answer, ...gap.accepted].some(valid => sameAnswer(valid, value))
+
+function gapHtml(gap, write) {
+  const field = write
+    ? `<label class="gap write" data-gap="${gap.id}"><small></small><input lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>`
+    : `<button class="gap" data-gap="${gap.id}" aria-haspopup="listbox"></button>`
+  return gap.ex.part === 3 ? `<span class="pair">${field}<span class="key">${gap.key}</span></span>` : field
+}
+
+const transformHtml = ({ original, key }, line) => `<li><p>${esc(original)}</p><p class="key">${key}</p><p>${line}</p></li>`
+
+function bodyHtml(ex, write) {
+  const line = pieces => pieces.map(x => typeof x === 'string' ? esc(x) : gapHtml(gapById.get(x.id), write)).join('')
+  return ex.part === 4
+    ? `<ol class="transforms" lang="en">${ex.paragraphs.map(p => transformHtml(p.find(x => x.id), line(p))).join('')}</ol>`
+    : `<div class="text" lang="en">${ex.paragraphs.map(p => `<p>${line(p)}</p>`).join('')}</div>`
+}
+
+const taskHtml = (part, write) => write && PARTS[part].writeTask || PARTS[part].task
+
+const modeHtml = () => `<div class="mode" role="group" aria-label="Forma de responder">
+  <button aria-pressed="${!inWriteMode()}">Elegir</button><button aria-pressed="${inWriteMode()}">Escribir</button></div>`
+
+function bindMode(render) {
+  view.querySelectorAll('.mode button').forEach((button, i) => button.onclick = () => {
+    try { localStorage.setItem(WRITE_KEY, i) } catch { /* sin almacenamiento local no se recuerda */ }
+    closeMenu()
+    repaint(render)
+    view.querySelectorAll('.mode button')[i].focus({ preventScroll: true })
+  })
+}
+
+const barHtml = gaps => `<div class="bar"><span id="clock" hidden></span><span id="left"></span><span class="ticks" aria-hidden="true">${gaps.map(() => '<i></i>').join('')}</span><button class="btn" id="check">Corregir</button></div>
+  <section id="review"></section>`
+
+// Conecta los huecos pintados en la vista con `answers`. `keep` guarda lo contestado y `onCheck` corrige.
+function bindSheet({ gaps, answers, keep, onCheck, confirmBlanks }) {
+  const fields = gaps.map(gap => view.querySelector(`[data-gap="${gap.id}"]`))
+  const check = view.querySelector('#check')
   const paint = () => {
-    for (const gap of ex.gaps) {
-      const button = view.querySelector(`[data-gap="${gap.id}"]`)
+    gaps.forEach((gap, i) => {
       const value = answers[gap.id]
-      button.innerHTML = `<small>${gap.index + 1}</small>${value ? esc(value) : '<span class="blank"></span>'}`
-      button.classList.toggle('filled', Boolean(value))
-      button.setAttribute('aria-label', `Hueco ${gap.index + 1}: ${value ?? 'sin contestar'}`)
-    }
-    const filled = ex.gaps.filter(gap => answers[gap.id]).length
-    view.querySelector('#left').textContent = `${filled} de ${total}`
-    view.querySelectorAll('.bar .ticks i').forEach((tick, i) => tick.classList.toggle('done', Boolean(answers[ex.gaps[i].id])))
-    view.querySelector('#check').disabled = !filled
-    view.querySelector('#check').classList.toggle('primary', filled === total)
+      fields[i].classList.toggle('filled', Boolean(value))
+      if (fields[i].matches('button')) {
+        fields[i].innerHTML = `<small>${i + 1}</small>${value ? esc(value) : '<span class="blank"></span>'}`
+        fields[i].setAttribute('aria-label', `Hueco ${i + 1}: ${value ?? 'sin contestar'}`)
+      }
+    })
+    const filled = gaps.filter(gap => answers[gap.id]).length
+    view.querySelector('#left').textContent = `${filled} de ${gaps.length}`
+    view.querySelectorAll('.bar .ticks i').forEach((tick, i) => tick.classList.toggle('done', Boolean(answers[gaps[i].id])))
+    check.disabled = !filled
+    check.classList.toggle('primary', filled === gaps.length)
+    check.classList.remove('armed')
+    check.textContent = 'Corregir'
+  }
+  const answer = (gap, value) => {
+    if (value) answers[gap.id] = value
+    else delete answers[gap.id]
+    keep?.()
+    paint()
   }
 
-  for (const gap of ex.gaps) {
-    const button = view.querySelector(`[data-gap="${gap.id}"]`)
-    button.onclick = () => openMenu(button, choices.get(gap.id), answers[gap.id], value => {
-      answers[gap.id] = value
-      store.drafts[ex.id] = answers
-      save(ex.id)
-      paint()
-    })
-  }
-  view.querySelector('#check').onclick = () => {
-    const score = grade(ex, answers)
-    showReview(ex, answers, score)
+  gaps.forEach((gap, i) => {
+    const input = fields[i].querySelector('input')
+    if (input) {
+      fields[i].querySelector('small').textContent = i + 1
+      input.value = answers[gap.id] ?? ''
+      input.setAttribute('aria-label', `Hueco ${i + 1}`)
+      input.oninput = () => answer(gap, input.value.trim())
+      input.onkeydown = e => {
+        if (e.key !== 'Enter' || e.isComposing) return
+        e.preventDefault()
+        const next = fields[i + 1]
+        if (next) (next.querySelector('input') ?? next).focus()
+        else input.blur()
+      }
+      return
+    }
+    const options = shuffle(gap.options)
+    fields[i].onclick = () => openMenu(fields[i], options, answers[gap.id], value => answer(gap, value))
+  })
+  check.onclick = () => {
+    const blanks = gaps.filter(gap => !answers[gap.id]).length
+    if (!confirmBlanks || !blanks || check.classList.contains('armed')) return onCheck()
+    check.classList.add('armed')
+    check.textContent = `Faltan ${blanks}. ¿Corregir?`
   }
   paint()
 }
 
-function grade(ex, answers) {
-  let score = 0
-  for (const gap of ex.gaps) {
-    const known = store.misses[gap.id]
-    if (answers[gap.id] === gap.answer) {
-      score++
-      if (known) known.solved = true
-    } else {
-      store.misses[gap.id] = { times: (known?.times ?? 0) + 1, picked: answers[gap.id] ?? null, solved: false, box: 0, due: Date.now() }
-    }
-  }
+function recordBest(ex, ok) {
+  const score = ex.gaps.filter(ok).length
   store.results[ex.id] = { best: Math.max(score, store.results[ex.id]?.best ?? 0) }
-  delete store.drafts[ex.id]
-  save(ex.id)
-  return score
 }
 
-function showReview(ex, answers, score) {
+// `record(ok)` guarda la nota; `summary(ok)` da { score, total, text } para la cabecera.
+function correctSheet({ gaps, answers, record, summary, actions }) {
+  const own = new Set()
+  const before = new Map()
+  const ok = gap => own.has(gap.id) || isRight(gapById.get(gap.id), answers[gap.id])
+  const keep = () => { record?.(ok); save(...new Set(gaps.map(gap => gap.ex.id))) }
+  for (const gap of gaps) {
+    const known = store.misses[gap.id]
+    before.set(gap.id, known && { ...known })
+    if (!ok(gap)) store.misses[gap.id] = { times: (known?.times ?? 0) + 1, picked: answers[gap.id] ?? null, solved: false, box: 0, due: Date.now() }
+    else if (known) known.solved = true
+  }
+  keep()
+  // Al escribir puede haber respuestas válidas que la clave no recoge.
+  const acceptOwn = gap => {
+    own.add(gap.id)
+    const known = before.get(gap.id)
+    if (known) store.misses[gap.id] = { ...known, solved: true }
+    else delete store.misses[gap.id]
+    keep()
+    repaint(() => showReview({ gaps, answers, ok, summary, actions, acceptOwn }))
+    view.querySelector(`#why-${gap.id} summary`).focus({ preventScroll: true })
+  }
   closeMenu()
   refresh = null
-  const total = ex.gaps.length
-  const failed = total - score
+  showReview({ gaps, answers, ok, summary, actions, acceptOwn })
+  scrollTo(0, 0)
+}
+
+function showReview({ gaps, answers, ok, summary, actions, acceptOwn }) {
+  const failed = gaps.filter(gap => !ok(gap)).length
+  const tone = gap => ok(gap) ? 'right' : 'wrong'
+  const label = (gap, i) => `Hueco ${i + 1}: ${ok(gap) ? 'correcto' : 'incorrecto'}`
   const showWhy = gap => {
     const note = document.getElementById(`why-${gap.id}`)
     note.querySelector('details').open = true
@@ -330,46 +397,211 @@ function showReview(ex, answers, score) {
   }
   const verdict = gap => {
     const picked = answers[gap.id]
-    return `${picked === gap.answer || !picked ? '' : `<s>${esc(picked)}</s> `}<b>${esc(gap.answer)}</b>${picked ? '' : ' <em lang="es">sin contestar</em>'}`
+    if (ok(gap)) return `<b>${esc(sameAnswer(picked, gap.answer) ? gap.answer : picked)}</b>`
+    return `${picked ? `<s>${esc(picked)}</s> ` : ''}<b>${esc(gap.answer)}</b>${picked ? '' : ' <em lang="es">sin contestar</em>'}`
   }
-  for (const gap of ex.gaps) {
-    const ok = answers[gap.id] === gap.answer
-    const button = view.querySelector(`[data-gap="${gap.id}"]`)
-    button.classList.add(ok ? 'right' : 'wrong')
-    button.removeAttribute('aria-haspopup')
-    button.setAttribute('aria-label', `Hueco ${gap.index + 1}: ${ok ? 'correcto' : 'incorrecto'}, ${gap.answer}. Ver explicación`)
-    button.innerHTML = `<small>${gap.index + 1}</small>${verdict(gap)}`
+  gaps.forEach((gap, i) => {
+    const button = document.createElement('button')
+    button.className = `gap ${tone(gap)}`
+    button.dataset.gap = gap.id
+    button.setAttribute('aria-label', `${label(gap, i)}, ${gap.answer}. Ver explicación`)
+    button.innerHTML = `<small>${i + 1}</small>${verdict(gap)}`
     button.onclick = () => showWhy(gap)
-  }
-  view.querySelector('.bar').remove()
+    view.querySelector(`[data-gap="${gap.id}"]`).replaceWith(button)
+  })
+  view.querySelectorAll('.bar, .mode').forEach(x => x.remove())
+  const { score, total, text } = summary(ok)
   view.querySelector('#result').innerHTML = `<div class="result">
     <strong>${score}<span>/${total}</span></strong>
-    <p>${failed === 0 ? 'Todo correcto.' : `${plural(failed, 'fallo guardado', 'fallos guardados')} en tus tarjetas.`} Toca un número para ver su explicación.</p>
-    <div class="marks">${ex.gaps.map(gap => {
-      const ok = answers[gap.id] === gap.answer
-      return `<button class="${ok ? 'right' : 'wrong'}" aria-label="Hueco ${gap.index + 1}: ${ok ? 'correcto' : 'incorrecto'}">${gap.index + 1}</button>`
-    }).join('')}</div></div>`
-  view.querySelectorAll('.marks button').forEach((button, i) => button.onclick = () => showWhy(ex.gaps[i]))
+    <div>${text ?? ''}<p>${failed === 0 ? 'Todo correcto.' : `${plural(failed, 'fallo guardado', 'fallos guardados')} en tus tarjetas.`} Toca un número para ver su explicación.</p></div>
+    <div class="marks ${gaps.length > 10 ? 'many' : ''}">${gaps.map((gap, i) => `<button class="${tone(gap)}" aria-label="${label(gap, i)}">${i + 1}</button>`).join('')}</div></div>`
+  view.querySelectorAll('.marks button').forEach((button, i) => button.onclick = () => showWhy(gaps[i]))
   view.querySelector('#review').innerHTML = `
     <h2>Por qué</h2>
-    <ol class="why">${ex.gaps.map(gap => {
-      const ok = answers[gap.id] === gap.answer
-      return `<li id="why-${gap.id}" tabindex="-1" class="${ok ? 'right' : 'wrong'}"><details ${ok ? '' : 'open'}>
-        <summary><small>${gap.index + 1}</small><span class="verdict" lang="en">${verdict(gap)}</span></summary>
+    <ol class="why">${gaps.map((gap, i) => {
+      const picked = answers[gap.id]
+      const written = picked && !gap.options.includes(picked)
+      return `<li id="why-${gap.id}" tabindex="-1" class="${tone(gap)}"><details ${ok(gap) ? '' : 'open'}>
+        <summary><small>${i + 1}</small><span class="verdict" lang="en">${verdict(gap)}</span></summary>
         <p class="meaning"><b lang="en">${esc(gap.term)}</b>: ${esc(gap.meaning)}</p>
-        <p class="quote" lang="en">${sentenceHtml(gapById.get(gap.id))}</p>
+        <p class="quote" lang="en">${sentenceHtml(gap)}</p>
         <p>${esc(gap.why)}</p>
-        ${ok ? '' : trapHtml(gap, answers[gap.id])}
-        <p class="meta">${lookupHtml(gap)}</p></details>
+        ${ok(gap) || written ? '' : trapHtml(gap, picked)}
+        <p class="meta">${lookupHtml(gap)}${!ok(gap) && written ? `<button class="link" data-own="${gap.id}">Mi respuesta también vale</button>` : ''}</p></details>
       </li>`
     }).join('')}</ol>
-    <div class="actions">
-      <a class="btn primary" href="#ejercicio-${nextExercise(ex.part, ex.id).id}">Siguiente ejercicio</a>
-      <button class="btn" id="again">Repetir</button>
-      ${failed ? '<a class="btn" href="#tarjetas">Repasar tarjetas</a>' : ''}
-    </div>`
+    <div class="actions">${actions}${failed ? '<a class="btn" href="#tarjetas">Repasar tarjetas</a>' : ''}</div>`
+  view.querySelectorAll('[data-own]').forEach(button => button.onclick = () => acceptOwn(gapById.get(button.dataset.own)))
   view.querySelector('#again').onclick = route
+}
+
+// ---------- Ejercicio ----------
+
+function renderExercise(ex) {
+  const answers = { ...store.drafts[ex.id] }
+  const gaps = ex.gaps.map(gap => gapById.get(gap.id))
+  const write = ex.part > 1 && inWriteMode()
+  refresh = changed => {
+    const draft = store.drafts[ex.id] ?? {}
+    if (!changed.includes(ex.id) || gaps.every(gap => answers[gap.id] === draft[gap.id])) return
+    closeMenu()
+    repaint(() => renderExercise(ex))
+  }
+  view.innerHTML = `
+    <a class="back" href="#parte-${ex.part}">Parte ${ex.part}: <span lang="en">${PARTS[ex.part].name}</span></a>
+    <h1 lang="en">${ex.title}</h1>
+    <p class="task">${taskHtml(ex.part, write)} En blanco cuenta como fallo.</p>
+    ${ex.part > 1 ? modeHtml() : ''}
+    <div id="result" aria-live="polite"></div>
+    ${bodyHtml(ex, write)}
+    ${barHtml(gaps)}`
+  bindMode(() => renderExercise(ex))
+  bindSheet({
+    gaps, answers,
+    keep: () => {
+      if (Object.keys(answers).length) store.drafts[ex.id] = answers
+      else delete store.drafts[ex.id]
+      save(ex.id)
+    },
+    onCheck: () => correctSheet({
+      gaps, answers,
+      record: ok => { recordBest(ex, ok); delete store.drafts[ex.id] },
+      summary: ok => ({ score: gaps.filter(ok).length, total: gaps.length }),
+      actions: `<a class="btn primary" href="#ejercicio-${nextExercise(ex.part, ex.id).id}">Siguiente ejercicio</a><button class="btn" id="again">Repetir</button>`,
+    }),
+  })
+}
+
+// ---------- Repaso de fallos ----------
+
+const REVIEW_SIZE = 10
+const pendingMisses = part => misses().filter(({ miss, gap }) => !miss.solved && (!part || gap.ex.part === part))
+
+function startReview(part) {
+  const gaps = shuffle(pendingMisses(part)).slice(0, REVIEW_SIZE).map(({ gap }) => gap)
+  if (gaps.length) return renderReview(gaps, {})
+  view.innerHTML = `<h1>Repasar fallos</h1><div class="empty"><p>No te queda ningún fallo pendiente aquí.</p><a class="btn primary" href="#inicio">Elegir ejercicio</a></div>`
+}
+
+function renderReview(gaps, answers) {
+  const itemHtml = gap => {
+    const { before, after } = contextOf(gap, 2)
+    const line = `${esc(before)}${gapHtml(gap, gap.ex.part > 1 && inWriteMode())}${esc(after)}`
+    return gap.ex.part === 4 ? transformHtml(gap, line) : `<li><p>${line}</p></li>`
+  }
+  view.innerHTML = `
+    <a class="back" href="#fallos">Fallos</a>
+    <h1>Repasar fallos</h1>
+    <p class="task">Lo que aciertes queda superado.</p>
+    ${gaps.some(gap => gap.ex.part > 1) ? modeHtml() : ''}
+    <div id="result" aria-live="polite"></div>
+    <ol class="transforms" lang="en">${gaps.map(itemHtml).join('')}</ol>
+    ${barHtml(gaps)}`
+  bindMode(() => renderReview(gaps, answers))
+  bindSheet({
+    gaps, answers,
+    onCheck: () => correctSheet({
+      gaps, answers,
+      summary: ok => ({ score: gaps.filter(ok).length, total: gaps.length }),
+      actions: '<button class="btn primary" id="again">Repasar más</button>',
+    }),
+  })
+}
+
+// ---------- Simulacro ----------
+
+const EXAM_KEY = `${STORE_KEY}-exam`
+const EXAM_MINUTES = 40
+const pointsOf = gap => gap.ex.part === 4 ? 2 : 1
+
+function loadExam() {
+  try {
+    const exam = JSON.parse(localStorage.getItem(EXAM_KEY))
+    return exam?.exercises.every(id => exerciseById.has(id)) ? exam : null
+  } catch { return null }
+}
+
+function saveExam(exam) {
+  try { exam ? localStorage.setItem(EXAM_KEY, JSON.stringify(exam)) : localStorage.removeItem(EXAM_KEY) } catch { /* sin almacenamiento local no se puede retomar */ }
+}
+
+function startExam() {
+  const exercises = Object.keys(PARTS).map(n => {
+    const idle = EXERCISES.filter(ex => ex.part === Number(n) && !store.drafts[ex.id])
+    const fresh = idle.filter(ex => !store.results[ex.id])
+    return shuffle(fresh.length ? fresh : idle.length ? idle : EXERCISES.filter(ex => ex.part === Number(n)))[0].id
+  })
+  const exam = { exercises, answers: {}, startedAt: Date.now() }
+  saveExam(exam)
+  renderExam(exam)
   scrollTo(0, 0)
+}
+
+function renderExamIntro() {
+  view.innerHTML = `
+    <h1>Simulacro</h1>
+    <p>Un ejercicio de cada parte, ${EXAM_MINUTES} minutos y sin corrección hasta el final. En las partes 2, 3 y 4 se escribe, como en el examen.</p>
+    <p class="task">La nota va sobre 36: un punto por hueco y dos en la parte 4. En el examen real, la parte 4 también da un punto por media respuesta.</p>
+    <div class="actions"><button class="btn primary" id="start">Empezar</button></div>`
+  view.querySelector('#start').onclick = startExam
+}
+
+function renderExam(exam) {
+  const { answers, startedAt } = exam
+  const list = exam.exercises.map(id => exerciseById.get(id))
+  const gaps = list.flatMap(ex => ex.gaps.map(gap => gapById.get(gap.id)))
+  view.innerHTML = `
+    <h1>Simulacro</h1>
+    <div id="result" aria-live="polite"></div>
+    ${list.map(ex => `<section class="exam-part">
+      <h2>Parte ${ex.part}: <span lang="en">${ex.title}</span></h2>
+      <p class="task">${taskHtml(ex.part, true)}</p>
+      ${bodyHtml(ex, ex.part > 1)}</section>`).join('')}
+    <button class="link" id="quit">Abandonar sin guardar</button>
+    ${barHtml(gaps)}`
+
+  const clock = view.querySelector('#clock')
+  clock.hidden = false
+  const tick = () => {
+    if (!clock.isConnected) return clearInterval(timer)
+    const left = Math.max(0, Math.ceil((startedAt + EXAM_MINUTES * 60000 - Date.now()) / 1000))
+    clock.textContent = left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Tiempo agotado'
+    clock.classList.toggle('late', !left)
+  }
+  const timer = setInterval(tick, 1000)
+  tick()
+
+  const quit = view.querySelector('#quit')
+  quit.onclick = () => {
+    if (quit.classList.contains('armed')) { saveExam(null); return route() }
+    quit.classList.add('armed')
+    quit.textContent = 'Perder las respuestas y salir'
+    quit.onblur = () => { quit.classList.remove('armed'); quit.textContent = 'Abandonar sin guardar' }
+  }
+  bindSheet({
+    gaps, answers, confirmBlanks: true,
+    keep: () => saveExam(exam),
+    onCheck: () => {
+      const minutes = Math.ceil((Date.now() - startedAt) / 60000)
+      const pace = minutes > EXAM_MINUTES ? `Has pasado de los ${EXAM_MINUTES} minutos.` : `Has tardado ${plural(minutes, 'minuto', 'minutos')}.`
+      quit.remove()
+      saveExam(null)
+      const points = (of, ok) => of.filter(ok).reduce((sum, gap) => sum + pointsOf(gap), 0)
+      correctSheet({
+        gaps, answers,
+        record: ok => list.forEach(ex => recordBest(ex, ok)),
+        summary: ok => ({
+          score: points(gaps, ok),
+          total: points(gaps, () => true),
+          text: `<p class="by-part">${list.map(ex => {
+            const own = gaps.filter(gap => gap.ex === ex)
+            return `<span>Parte ${ex.part}: <b>${points(own, ok)}/${points(own, () => true)}</b></span>`
+          }).join('')}</p><p>${pace}</p>`,
+        }),
+        actions: '<button class="btn primary" id="again">Otro simulacro</button>',
+      })
+    },
+  })
 }
 
 // ---------- Desplegable ----------
@@ -439,12 +671,14 @@ function renderMisses(part) {
   }
   const shown = all.filter(({ gap }) => !part || gap.ex.part === part)
     .sort((a, b) => a.miss.solved - b.miss.solved || b.miss.times - a.miss.times)
+  const pending = pendingMisses(part).length
   const chips = [0, 1, 2, 3, 4].map(n =>
     `<a class="chip" href="#fallos${n ? `-${n}` : ''}" ${n ? `aria-label="Parte ${n}"` : ''} ${n === part ? 'aria-current="true"' : ''}>${n ? `<span>Parte </span>${n}` : 'Todos'}</a>`).join('')
   view.innerHTML = `
     <h1>Fallos</h1>
-    <p class="task">Un fallo queda superado cuando aciertas ese hueco al repetir el ejercicio.</p>
+    <p class="task">Un fallo queda superado cuando aciertas ese hueco al repasarlo o al repetir el ejercicio.</p>
     <div class="chips">${chips}</div>
+    ${pending ? `<a class="btn primary" href="#repaso${part ? `-${part}` : ''}">Repasar ${plural(Math.min(pending, REVIEW_SIZE), 'fallo', 'fallos')}</a>` : ''}
     ${shown.length ? '' : '<p class="empty">Sin fallos en esta parte.</p>'}
     <ul class="misses">${shown.map(card => missRow(card, true)).join('')}</ul>`
   view.querySelectorAll('[data-remove]').forEach(button => button.onclick = () => {
@@ -548,6 +782,13 @@ addEventListener('click', e => { if (menuOwner && !menu.contains(e.target) && !m
 let viewWidth = innerWidth
 addEventListener('resize', () => { if (innerWidth !== viewWidth) closeMenu(); viewWidth = innerWidth })
 addEventListener('hashchange', route)
+// Otra pestaña ha guardado: sin releer, la siguiente respuesta de esta pisaría lo suyo.
+addEventListener('storage', e => {
+  if (e.key !== STORE_KEY) return
+  store = loadStore()
+  renderNav()
+  refresh?.([...exerciseById.keys()])
+})
 route()
 startSync()
 if (location.protocol !== 'file:') navigator.serviceWorker?.register('sw.js')

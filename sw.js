@@ -1,6 +1,6 @@
 // VERSION y FILES los escribe tools/build.js
-const VERSION = 'uoe-1b9593deec5f'
-const FILES = ["./","index.html","style.css","app.js","sync.js","manifest.webmanifest","data/parser.js","data/part1.js","data/part1b.js","data/part2.js","data/part2b.js","data/part3.js","data/part3b.js","data/part4.js","data/part4b.js","icons/192.png","icons/512.png","icons/maskable.png"]
+const VERSION = 'uoe-3417387c787f'
+const FILES = ["./","index.html","style.css","app.js","sync.js","manifest.webmanifest","data/accepted.js","data/parser.js","data/part1.js","data/part1b.js","data/part2.js","data/part2b.js","data/part3.js","data/part3b.js","data/part4.js","data/part4b.js","icons/192.png","icons/512.png","icons/maskable.png"]
 
 self.addEventListener('install', event => {
   const fresh = FILES.map(file => new Request(file, { cache: 'reload' }))
