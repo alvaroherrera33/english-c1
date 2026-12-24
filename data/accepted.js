@@ -8,7 +8,7 @@ accept(String.raw`
 2-5-1 = no
 2-5-2 = intact | untouched
 2-5-5 = some | several | most
-2-5-7 = round | about | through
+2-5-7 = round | about | through | along
 2-5-8 = if
 2-7-1 = following | from
 2-7-8 = considering | seeing
@@ -42,7 +42,6 @@ accept(String.raw`
 2-18-2 = serve | work | suffice
 2-18-3 = good
 2-18-4 = always | often | also | frequently | certainly | traditionally | regularly
-2-18-6 = only | just | simply
 2-18-8 = to
 2-19-2 = forward | forwards
 2-19-6 = proportion | percentage | army
@@ -81,12 +80,13 @@ accept(String.raw`
 3-16-4 = prolongs
 3-16-5 = uneconomical
 3-17-7 = distractions
+3-19-7 = unadvisable
 3-20-8 = disinformation
 3-21-7 = suspicions
 3-22-1 = continual
 3-23-1 = relation
 3-24-7 = disoriented
-4-1-1 = wish I / had taken | wish I / had accepted | wish that I / had taken | wish that I / had accepted | wish I / had not refused | wish that I / had not refused | wish I / had not turned down | wish I / had not rejected | wish I / had not declined
+4-1-1 = wish I / had taken | wish I / had accepted | wish that I / had taken | wish that I / had accepted
 4-1-2 = be held / responsible for | be held / liable for | be held / accountable for | be held / responsible for any | be held liable / for any | be held accountable / for any
 4-1-3 = may not / have seen | may not / have noticed
 4-1-4 = sooner had he / sat down | sooner did he / sit down | sooner was he / seated | sooner had he / sat | sooner had he / taken a seat | sooner had he / taken his seat
@@ -135,7 +135,7 @@ accept(String.raw`
 4-8-5 = made up / her mind | made her / mind up | made up / her mind about | made her / mind up about | made up / her mind as to | made her / mind up as to
 4-8-6 = ought not / to have blamed | ought never / to have blamed
 4-9-1 = make sense / of | make any sense / of | get any sense / out of
-4-9-2 = but for / the bus being | but for / the bus running | but for / the bus arriving | but for / the bus coming | but / the bus was | but / the bus was running | but / the bus arrived | but / the bus came
+4-9-2 = but for / the bus being | but for / the bus having been | but for / the bus running | but for / the bus arriving | but for / the bus coming | but / the bus was | but / the bus was running | but / the bus arrived | but / the bus came
 4-9-3 = dawned / on her that | dawned / on her | dawned / upon her that | dawned / upon her | suddenly dawned / on her that
 4-9-4 = will take / effect | will come / into effect | will go / into effect | comes / into effect | goes / into effect | is taking / effect | is coming / into effect | is to take / effect | is to come / into effect | is going to take / effect | is going to come / into effect | is due to take / effect | is due to come / into effect | will be put / into effect | will be brought / into effect
 4-9-5 = takes pride / in | takes a pride / in | has pride / in | feels pride / in | takes great / pride in
@@ -171,8 +171,8 @@ accept(String.raw`
 4-14-5 = due to / a lack of | due to / lack of | due to / the lack of | due to / their lack of | because of / a lack of | because of / lack of | because of / the lack of | because of / their lack of | owing to / a lack of | owing to / lack of | owing to / the lack of | owing to / their lack of | through / lack of | through / a lack of | for / lack of | on account of / lack of | on account of / a lack of | as a result of / lack of
 4-14-6 = by far / the best | far and away / the best | by far / the finest | far better / than any other | far superior / to any other
 4-15-1 = Had I known / about the | Had I known / of the | Had I heard / about the | Had I heard / of the | Had I been aware / of the | If I had known / about the | If I had known / of the | If I had heard / about the | If I had heard / of the | Had I known / there was a | Had I / been told about the
-4-15-2 = apologised for / forgetting my | apologised for / having forgotten my | apologised for / not remembering my | apologised to me / for forgetting my
-4-15-3 = turned / a blind eye to | turned a blind / eye towards
+4-15-2 = apologised for / forgetting my | apologised for / having forgotten my | apologised for / not remembering my | apologised for / forgetting about my | apologised to me / for forgetting my
+4-15-3 = turned / a blind eye to | turned a blind / eye towards | turned a blind / eye toward
 4-15-4 = nowhere near / as exciting as | nowhere near / so exciting as | nowhere near / as thrilling as
 4-15-5 = had her bag / stolen | had her bag / taken
 4-15-6 = reason why / he resigned was | reason he / resigned was | reason that / he resigned was | reason why / he resigned is | reason he / resigned is | reason that / he resigned is | reason for / his resignation was | reason for / his resignation is | reason for / his resigning was | reason for / him resigning was | reason for / resigning was | reason behind / his resignation was
@@ -208,7 +208,7 @@ accept(String.raw`
 4-20-6 = would have / applied for | would have / put in for | would have / made an application for
 4-21-1 = Nowhere else / will you find | Nowhere else / can you find | Nowhere else / would you find | Nowhere else / will you get | Nowhere else / can you get | Nowhere / will you find | Nowhere / can you find | Nowhere else / will you eat | Nowhere else / can you eat | Nowhere else / will you taste | Nowhere else / can you taste
 4-21-2 = congratulated me / on passing | congratulated me / on having passed
-4-21-3 = cut down / on sugar | cut back / on sugar | cut down / on the sugar | cut back / on the sugar | cut down / on your sugar | cut down / on sugar intake | cut back / on sugar intake | cut down / on your sugar intake | cut back / on your sugar intake | cut down / your sugar intake | cut / your sugar intake | cut / your sugar consumption | cut down / your sugar consumption | cut down / on sugar consumption | cut down / on eating sugar | cut back / on eating sugar | cut back on / your sugar
+4-21-3 = cut down / on sugar | cut back / on sugar | cut down / on the sugar | cut back / on the sugar | cut down / on your sugar | cut down / on sugar intake | cut back / on sugar intake | cut down / on your sugar intake | cut back / on your sugar intake | cut down / your sugar intake | cut your sugar / intake down | cut / your sugar intake | cut / your sugar consumption | cut down / your sugar consumption | cut down / on sugar consumption | cut down / on eating sugar | cut back / on eating sugar | cut back on / your sugar
 4-21-4 = having second thoughts / about | now having second thoughts / about | starting to have / second thoughts about | beginning to have / second thoughts about
 4-21-5 = are not supposed / to take | are supposed not / to take
 4-21-6 = All I want / is | All that I want / is | All I would like / is
@@ -226,7 +226,7 @@ accept(String.raw`
 4-23-6 = in case / it rains | in case / it should rain | in case / it does rain | just in case / it rains | just in case / it should rain | just in case / it does rain | in case / of rain | just in case / of rain | in case / it starts raining | in case / it starts to rain
 4-24-1 = one moment / did I suspect | a moment / did I suspect | a single moment / did I suspect | one single moment / did I suspect | a moment / did I ever suspect | a moment / did I think | a moment / did I imagine
 4-24-2 = admitted to / having read | admitted / having read | admitted to / reading | admitted / she read | admitted that / she read | admitted / she had read | admitted that / she had read | admitted / being the one who read
-4-24-3 = fallen out / with her | fallen out / with the | fallen out / with his | fallen out / with their
+4-24-3 = fallen out / with her | fallen out / with the
 4-24-4 = came as / a great surprise | came as / a big surprise | came as / a huge surprise | came as / a very big surprise | came as / quite a surprise | came as / such a surprise | came as / a real surprise | came as / a complete surprise | came as / a total surprise | came as / a considerable surprise | came as / an enormous surprise | came as / a massive surprise | came as / a major surprise
 4-24-5 = twice / as big as | twice / as large as | twice / the size of | twice as / spacious as
 4-24-6 = had better / leave | had better / go | had better / set off | had better / get going | had better / be going | had better / be leaving | had better / be off | would be better off / leaving | had better / set out | had better / head off
