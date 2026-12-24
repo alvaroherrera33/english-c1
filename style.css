@@ -212,11 +212,23 @@ main:has(.exam-bar) .write input { scroll-margin-block: 5rem 9rem; }
 mark { padding: 0 .2em; border-radius: 4px; background: var(--mark-tint); color: var(--mark-ink); font-weight: 700; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
 
+.kind { color: var(--soft); font-size: .85rem; }
+.weak { display: grid; gap: .5rem; margin: .75rem 0 1.75rem; padding: 0; list-style: none; }
+.weak a { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.weak a:hover, .weak a[aria-current] { border-color: var(--main); }
+.weak a[aria-current] { background: var(--tint); }
+.weak span { color: var(--soft); font-size: .95rem; }
+.weak meter { grid-column: 1 / -1; width: 100%; height: 6px; appearance: none; }
+.weak meter::-webkit-meter-inner-element { appearance: none; height: 6px; }
+.weak meter::-webkit-meter-bar { height: 6px; border: 0; border-radius: 3px; background: var(--line); }
+.weak meter::-webkit-meter-optimum-value { border-radius: 3px; background: var(--mark); }
 .chips { display: flex; gap: .5rem; margin: 1.25rem 0; }
 .chip { justify-content: center; padding: .45rem .9rem; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; font-size: .95rem; }
 .chip:hover { border-color: var(--main); }
 .chip[aria-current] { background: var(--main); border-color: var(--main); color: var(--on-main); font-weight: 600; }
-.chips + .btn { margin-bottom: 1.25rem; }
+.chips ~ .btn { margin-bottom: 1.25rem; }
+.chips + h2 { margin-bottom: .75rem; }
+.task:has(+ h2) { margin-bottom: 1.5rem; }
 .misses { border-top: 1px solid var(--line); }
 .misses li { border-bottom: 1px solid var(--line); }
 .misses .quote { color: var(--ink); }

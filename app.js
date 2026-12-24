@@ -4,6 +4,12 @@ const PARTS = {
   3: { name: 'Word formation', hint: 'Derivación: prefijos, sufijos y categoría de palabra.', task: 'Elige la forma correcta de la palabra en mayúsculas.', writeTask: 'Escribe la forma correcta de la palabra en mayúsculas.', exam: 'For each question, write the correct answer. Change the word in capitals so that it fits the gap.' },
   4: { name: 'Key word transformations', hint: 'Reformular una frase usando una palabra dada.', task: 'Completa la segunda frase para que signifique lo mismo que la primera, usando la palabra clave.', writeTask: 'Completa la segunda frase con 3 a 6 palabras, incluida la palabra clave sin cambiarla. Cada mitad correcta vale un punto.', exam: 'For each question, finish the second sentence so that it means the same as the first. Use <b>three to six</b> words, including the word given. Do not change that word.' },
 }
+const TYPES = {
+  a: 'Pasiva y causativa', b: 'Adverbios', c: 'Colocaciones', d: 'Artículos y cuantificadores', e: 'Expresiones fijas', f: 'Phrasal verbs',
+  g: 'Gerundio e infinitivo', i: 'Inversión y énfasis', j: 'Adjetivos', k: 'Comparaciones', m: 'Matices de significado', n: 'Conectores',
+  o: 'Condicionales y deseos', p: 'Preposiciones', q: 'Estilo indirecto', r: 'Pronombres y relativos', s: 'Sustantivos', v: 'Verbos y auxiliares',
+  w: 'Verbos derivados', x: 'Prefijos y sufijos negativos',
+}
 const INTERVALS = [0, 1, 3, 7, 16, 35]
 const STORE_KEY = 'use-of-english-c1'
 
@@ -134,7 +140,7 @@ function renderNav() {
     link('inicio', 'Practicar') + link('fallos', 'Fallos', pending) + link('tarjetas', 'Tarjetas', dueCards().length)
 }
 
-// Direcciones: #inicio, #parte-2, #ejercicio-1-3, #fallos, #fallos-2, #repaso, #repaso-2, #simulacro, #tarjetas, #sincronizar
+// Direcciones: #inicio, #parte-2, #ejercicio-1-3, #fallos, #fallos-2, #fallos-f, #repaso, #repaso-2, #simulacro, #tarjetas, #sincronizar
 function currentPage() {
   const [page, ...rest] = location.hash.slice(1).split('-')
   return { page, arg: rest.join('-') }
@@ -148,8 +154,8 @@ function route() {
   const { page, arg } = currentPage()
   view.className = ['ejercicio', 'fallos', 'repaso', 'simulacro', 'tarjetas', 'sincronizar'].includes(page) ? 'column' : ''
   if (page === 'ejercicio' && exerciseById.has(arg)) renderExercise(exerciseById.get(arg))
-  else if (page === 'fallos') renderMisses(Number(arg) || 0)
-  else if (page === 'repaso') startReview(Number(arg) || 0)
+  else if (page === 'fallos') renderMisses(arg)
+  else if (page === 'repaso') startReview(arg)
   else if (page === 'simulacro') { const exam = loadExam(); exam ? renderExam(exam) : renderExamIntro() }
   else if (page === 'tarjetas') startCards(dueCards(), true)
   else if (page === 'sincronizar') renderSync()
@@ -499,6 +505,7 @@ function showReview({ gaps, answers, points, summary, actions, acceptOwn }) {
     const picked = answers[gap.id]
     const written = picked && !gap.options.includes(picked)
     return `${markHtml(gap)}
+      <p class="kind">${TYPES[gap.type]}</p>
       <p class="meaning"><b lang="en">${esc(gap.term)}</b>: ${esc(gap.meaning)}</p>
       <p class="quote" lang="en">${sentenceHtml(gap)}</p>
       <p>${esc(gap.why)}</p>
@@ -602,10 +609,12 @@ function renderExercise(ex) {
 // ---------- Repaso de fallos ----------
 
 const REVIEW_SIZE = 10
-const pendingMisses = part => misses().filter(({ miss, gap }) => !miss.solved && (!part || gap.ex.part === part))
+// `scope` es una parte ('2'), un tipo de hueco ('f') o nada.
+const inScope = scope => ({ gap }) => !scope || gap.type === scope || gap.ex.part === Number(scope)
+const pendingMisses = scope => misses().filter(({ miss }) => !miss.solved).filter(inScope(scope))
 
-function startReview(part) {
-  const gaps = shuffle(pendingMisses(part)).slice(0, REVIEW_SIZE).map(({ gap }) => gap)
+function startReview(scope) {
+  const gaps = shuffle(pendingMisses(scope)).slice(0, REVIEW_SIZE).map(({ gap }) => gap)
   if (gaps.length) return renderReview(gaps, {})
   view.innerHTML = `<h1>Repasar fallos</h1><div class="empty"><p>No te queda ningún fallo pendiente aquí.</p><a class="btn primary" href="#inicio">Elegir ejercicio</a></div>`
 }
@@ -842,24 +851,48 @@ function menuKey(e) {
 
 // ---------- Fallos ----------
 
-function renderMisses(part) {
-  refresh = () => { if (!view.querySelector('details[open], .armed')) repaint(() => renderMisses(part)) }
+// Tipos con más fallos entre los huecos ya corregidos. Con menos de 4 vistos o 2 fallados no dice nada.
+function weakTypes() {
+  const seen = EXERCISES.filter(ex => store.results[ex.id]).flatMap(ex => ex.gaps)
+  return Object.keys(TYPES).map(type => {
+    const own = seen.filter(gap => gap.type === type)
+    return { type, seen: own.length, failed: own.filter(gap => store.misses[gap.id]).length }
+  }).filter(({ seen, failed }) => seen >= 4 && failed >= 2)
+    .sort((a, b) => b.failed / b.seen - a.failed / a.seen).slice(0, 3)
+}
+
+// El ejercicio sin hacer con más huecos de un tipo.
+function freshFor(type) {
+  const count = ex => ex.gaps.filter(gap => gap.type === type).length
+  const best = EXERCISES.filter(ex => !store.results[ex.id] && count(ex)).sort((a, b) => count(b) - count(a))[0]
+  return best && { id: best.id, count: count(best) }
+}
+
+function renderMisses(scope) {
+  if (scope && !PARTS[scope] && !TYPES[scope]) scope = ''
+  refresh = () => { if (!view.querySelector('details[open], .armed')) repaint(() => renderMisses(scope)) }
   const all = misses()
   if (!all.length) {
     view.innerHTML = `<h1>Fallos</h1><div class="empty"><p>Aún no hay fallos. Cuando corrijas un ejercicio, lo que falles aparecerá aquí con su explicación.</p><a class="btn primary" href="#inicio">Elegir ejercicio</a></div>`
     return
   }
-  const shown = all.filter(({ gap }) => !part || gap.ex.part === part)
+  const shown = all.filter(inScope(scope))
     .sort((a, b) => a.miss.solved - b.miss.solved || b.miss.times - a.miss.times)
-  const pending = pendingMisses(part).length
+  const pending = pendingMisses(scope).length
+  const fresh = TYPES[scope] && freshFor(scope)
   const chips = [0, 1, 2, 3, 4].map(n =>
-    `<a class="chip" href="#fallos${n ? `-${n}` : ''}" ${n ? `aria-label="Parte ${n}"` : ''} ${n === part ? 'aria-current="true"' : ''}>${n ? `<span>Parte </span>${n}` : 'Todos'}</a>`).join('')
+    `<a class="chip" href="#fallos${n ? `-${n}` : ''}" ${n ? `aria-label="Parte ${n}"` : ''} ${String(n || '') === scope ? 'aria-current="true"' : ''}>${n ? `<span>Parte </span>${n}` : 'Todos'}</a>`).join('')
+  const weak = weakTypes().map(({ type, seen, failed }) =>
+    `<li><a href="#fallos-${type}" ${type === scope ? 'aria-current="true"' : ''}><b>${TYPES[type]}</b><span>${failed} de ${seen} fallados</span><meter max="${seen}" value="${failed}"></meter></a></li>`).join('')
   view.innerHTML = `
     <h1>Fallos</h1>
     <p class="task">Un fallo queda superado cuando aciertas ese hueco al repasarlo o al repetir el ejercicio.</p>
+    ${weak ? `<h2>Lo que más te cuesta</h2><ul class="weak">${weak}</ul>` : ''}
     <div class="chips">${chips}</div>
-    ${pending ? `<a class="btn primary" href="#repaso${part ? `-${part}` : ''}">Repasar ${plural(Math.min(pending, REVIEW_SIZE), 'fallo', 'fallos')}</a>` : ''}
-    ${shown.length ? '' : '<p class="empty">Sin fallos en esta parte.</p>'}
+    ${TYPES[scope] ? `<h2>${TYPES[scope]}</h2>` : ''}
+    ${pending ? `<a class="btn primary" href="#repaso${scope && `-${scope}`}">Repasar ${plural(Math.min(pending, REVIEW_SIZE), 'fallo', 'fallos')}</a>` : ''}
+    ${fresh ? `<a class="btn" href="#ejercicio-${fresh.id}">Ejercicio nuevo con ${fresh.count} de este tipo</a>` : ''}
+    ${shown.length ? '' : '<p class="empty">Sin fallos aquí.</p>'}
     <ul class="misses">${shown.map(card => missRow(card, true)).join('')}</ul>`
   view.querySelectorAll('[data-remove]').forEach(button => button.onclick = () => {
     if (!button.classList.contains('armed')) {
@@ -872,7 +905,7 @@ function renderMisses(part) {
     const gapId = button.dataset.remove
     delete store.misses[gapId]
     save(gapById.get(gapId).ex.id)
-    repaint(() => renderMisses(part))
+    repaint(() => renderMisses(scope))
   })
 }
 
