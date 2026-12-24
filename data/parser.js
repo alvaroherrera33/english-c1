@@ -3,7 +3,7 @@ const EXERCISES = []
 function parseGap(raw) {
   const [choices, key] = raw.split('#')
   const options = choices.split('|')
-  return { answer: options[0], options, key }
+  return { answer: options[0], options, key, accepted: [] }
 }
 
 // Convierte "texto [[a|b]] texto" en ['texto ', hueco, ' texto'] y acumula los huecos en `gaps`.
@@ -38,4 +38,13 @@ function part(number, source) {
     })
     EXERCISES.push({ id, part: number, title, paragraphs, gaps, notes: notes.length })
   })
+}
+
+// Respuestas que también valen al escribir. Una línea por hueco: `2-7-3 = una | otra`.
+function accept(source) {
+  const gaps = new Map(EXERCISES.flatMap(ex => ex.gaps.map(gap => [gap.id, gap])))
+  for (const line of source.trim().split('\n')) {
+    const [id, list] = line.split(' = ')
+    gaps.get(id).accepted = list.split(' | ')
+  }
 }
