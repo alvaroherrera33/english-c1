@@ -208,4 +208,60 @@ part(4, String.raw`
 - bear in mind | tener presente | «You should remember that» se expresa con «bear in mind that». | bear in mind | mete «the», que sobra en la expresión. | lleva «on», pero la expresión pide «in». | usa «hold on», que es esperar o agarrarse, no recordar.
 - catch sight of | alcanzar a ver | Ver a alguien solo «for a moment» es «catch sight of». | catch sight of | añade «the», que sobra en la expresión. | lleva «on», pero la expresión pide «of». | usa «took», pero el verbo de la expresión es «catch».
 - succeed in | lograr, conseguir | «Managed to repair» pasa a «succeeded in» + -ing. | succeed | calca «managed to», pero «succeed» no lleva infinitivo. | lleva «on», pero la preposición es «in». | usa «at» y además deja «repair» sin -ing.
+
+# Set 26
+> I had never eaten Thai food before last night. // FIRST // Last night was [[the first time I had eaten|the first time I have eaten|the first time that I eat|the first time of eating]] Thai food.
+> I am still not accustomed to driving on the left. // USED // I [[am still not used to|do still not used to|am still not used at|am still not used with]] driving on the left.
+> We could not leave the house because of the snow. // PREVENTED // The snow [[prevented us from leaving|prevented us to leave|prevented that we left|prevented us of leaving]] the house.
+> It is pointless to argue with him. // POINT // There is [[no point in arguing|no point for arguing|not point in arguing|no point in argue]] with him.
+> If Tom had not helped us, we would have failed. // BEEN // [[Had it not been for|Had not it been for|Had it not been by|If it was not been for]] Tom, we would have failed.
+> I had to laugh when I saw his hat. // HELP // I [[could not help laughing|could not help to laugh|could not help me laughing|could not help of laughing]] when I saw his hat.
+- the first time + pasado perfecto | la primera vez que | «Had never eaten» pasa a «was the first time» + pasado perfecto: el momento de referencia es anoche. | first | usa «have eaten», que va con «is», no con «was». | calca el presente; tras «was» hace falta «had eaten». | sigue con «of» + -ing, pero «the first time» lleva una oración.
+- be used to + -ing | estar acostumbrado a | «Accustomed to» equivale a «be used to»; aquí «to» es preposición y le sigue -ing. | used to | mezcla «do not» con «used»; estar acostumbrado se forma con «be». | lleva «at», pero la expresión pide «to». | calca una preposición errónea: «used» pide «to».
+- prevent somebody from + -ing | impedir que alguien haga algo | La nieve impidió salir: «prevent» + persona + «from» + -ing. | prevent | usa infinitivo, pero «prevent» pide «from» + -ing. | calca «impedir que»; «prevent» no lleva «that» en este uso. | lleva «of», pero la preposición es «from».
+- there is no point in + -ing | no tiene sentido hacer algo | «Pointless» se expresa con «there is no point in» + -ing. | point | lleva «for», pero la expresión pide «in». | usa «not» ante un sustantivo: es «no point». | deja «argue» sin -ing después de «in».
+- had it not been for | de no haber sido por | Condicional de pasado: «if it had not been for» o, con inversión y sin «if», «had it not been for». | if it had not been for | coloca «not» antes de «it»: el orden es «had it not». | calca «por» con «by», pero la expresión pide «for». | junta «was» y «been»; con «if» sería «had not been».
+- cannot help + -ing | no poder evitar | «I had to laugh» indica una reacción inevitable: «could not help» + -ing. | help | lleva infinitivo con «to», pero la expresión pide -ing. | mete «me», que sobra en la expresión. | mete «of», que sobra: el -ing va directo.
+
+# Set 27
+> They forced us to wait outside. // MADE // We [[were made to wait|were made wait|were made waiting|were made for wait]] outside.
+> "Do you speak German?" the manager asked me. // WHETHER // The manager asked [[me whether I spoke|me whether did I speak|to me whether I spoke|me whether do I speak]] German.
+> There is no better option, so we should buy this one. // MIGHT // There is no better option, so we [[might as well buy|might as good buy|might well as buy|might as well to buy]] this one.
+> I am certain that she will pass the test. // BOUND // She [[is bound to pass|is bound for passing|is bound pass|is bound that passes]] the test.
+> It does not matter what I tell him; he never listens. // WHATEVER // He never listens, [[whatever I tell him|whatever do I tell him|whatever that I tell him|whatever I will tell him]].
+> I am sorry that I cannot visit her more often. // COULD // I wish [[I could visit her|could I visit her|I could to visit her|I could have visited her]] more often.
+- be made to do something | ser obligado a hacer algo | En activa es «made us wait», sin «to»; en pasiva «to» aparece: «we were made to wait». | make | omite «to», que es obligatorio en la pasiva de «make». | usa -ing, pero la pasiva de «make» lleva «to» + infinitivo. | pone «for» donde va «to».
+- ask somebody whether | preguntar a alguien si | Pregunta en estilo indirecto: «whether», orden de afirmación y un tiempo atrás, «I spoke». | whether | mantiene el orden de pregunta con «did»; aquí va sujeto + verbo. | añade «to», pero «ask» lleva la persona directamente. | mantiene la pregunta literal con «do» y no cambia el tiempo.
+- might as well | ya puestos, más vale | Sin opción mejor, da igual hacerlo: «might as well» + infinitivo sin «to». | might as well | cambia «well» por «good», pero la expresión es fija. | desordena la expresión: es «as well», no «well as». | añade «to», pero tras «might as well» va el infinitivo solo.
+- be bound to | seguro que, sin duda | «I am certain that she will» se resume en «she is bound to» + infinitivo. | bound | usa «for» + -ing; «bound for» indica destino. | omite «to» delante del infinitivo. | calca «seguro que» con «that»; «bound» pide «to».
+- whatever | da igual lo que, por mucho que | «It does not matter what» se resume en «whatever» + sujeto + verbo. | whatever | invierte con «do», pero no es una pregunta. | calca «lo que» añadiendo «that», que sobra. | usa «will», pero el original habla de un hábito, en presente.
+- wish + could | ojalá pudiera | Lamentas algo que no puedes hacer ahora: «wish» + sujeto + «could» + infinitivo. | wish | invierte como en una pregunta; tras «wish» va sujeto + verbo. | añade «to», que «could» nunca lleva. | habla del pasado, pero «cannot» se refiere al presente.
+
+# Set 28
+> The last time it rained was in May. // SINCE // It [[has not rained since|did not rain since|does not rain since|is not raining since]] May.
+> I will lend you the money, but only if you pay me back in June. // CONDITION // I will lend you the money [[on condition that you pay|in condition that you pay|with condition that you pay|on condition of you pay]] me back in June.
+> He did not learn to swim until he was forty. // NOT // It [[was not until he was|did not until he was|was not until was he|had not until he was]] forty that he learned to swim.
+> We do not often see such talented musicians. // RARELY // [[Rarely do we see|Rarely we see|Rarely we do see|Rarely are we see]] such talented musicians.
+> I cannot wait to meet your parents. // FORWARD // I am really [[looking forward to meeting|looking forward to meet|looking forward for meeting|looking forward meeting]] your parents.
+> He hates it when other people interrupt him. // BEING // He [[cannot stand being interrupted|cannot stand being interrupting|cannot stand to being interrupted|cannot stand of being interrupted]] by other people.
+- since + presente perfecto | desde | Desde mayo hasta hoy no ha llovido: el tiempo sigue abierto y pide presente perfecto. | since | usa el pasado simple, pero «since May» llega hasta ahora. | calca el presente español; con «since» va «has not rained». | describe este momento, no todo el tiempo desde mayo.
+- on condition that | a condición de que | «Only if» se expresa con «on condition that» + sujeto + verbo. | condition | lleva «in», pero la expresión pide «on». | lleva «with», pero la expresión pide «on». | cambia «that» por «of», que no admite detrás «you pay».
+- it was not until… that | no fue hasta… cuando | «It was not until… that» destaca el momento; no hay inversión en ninguna de las dos partes. | not until | usa «did» sin verbo; la estructura pide «it was». | invierte «he was», pero con «it was» no hay inversión. | usa «had», pero la estructura pide «it was».
+- rarely + inversión | rara vez | «Rarely» al principio obliga a invertir: «do» + sujeto + infinitivo. | rarely | no invierte: al empezar por «rarely» hace falta «do we». | mete «do» pero detrás del sujeto; va delante. | invierte con «are», pero «see» pide «do».
+- look forward to + -ing | tener muchas ganas de | Las ganas de «cannot wait to» se expresan con «look forward to»; «to» es preposición y pide -ing. | look forward to | usa infinitivo, pero este «to» es preposición y pide -ing. | lleva «for», pero la expresión pide «to». | omite «to», que forma parte de la expresión.
+- cannot stand + being + participio | no soportar que te hagan algo | Él recibe la interrupción («by other people»): -ing en pasiva, «being interrupted». | cannot stand | usa -ing dos veces; la pasiva pide el participio «interrupted». | mezcla «to» con «being»; «cannot stand» lleva -ing directo. | mete «of», que sobra detrás de «stand».
+
+# Set 29
+> When she had finished the report, she went home. // HAVING // [[Having finished the report|Having finish the report|Having been finished the report|Having finishing the report]], she went home.
+> It is quite likely that the shop is closed. // WELL // The shop [[may well be|may be well|may well to be|may well is]] closed.
+> It is useless trying to persuade him. // USE // It is [[no use trying to|not use trying to|no use try to|no use for trying to]] persuade him.
+> That man's car was stolen last week. // WHOSE // That is [[the man whose car was|the man whose his car was|the man whose the car was|the man of whose car was]] stolen last week.
+> He passed, but only because he worked very hard. // BY // It was [[only by working very hard|only by work very hard|only by to work very hard|only by he worked very hard]] that he passed.
+> If we do not leave now, we will miss the train. // OTHERWISE // We must leave now; [[otherwise we will miss|otherwise will we miss|otherwise that we will miss|otherwise we would have missed]] the train.
+- having + participio | tras haber hecho algo | «Having» + participio resume «when she had finished»: una acción acabada antes de otra. | having | deja «finish» en infinitivo; tras «having» va el participio. | es pasiva, pero ella terminó el informe. | pone dos -ing seguidos; tras «having» va el participio.
+- may well | es bastante probable que | «Quite likely» equivale a «may well» + infinitivo sin «to». | may well | pone «well» tras «be»; detrás de «may» expresa probabilidad. | añade «to», que «may» nunca lleva. | usa «is», pero tras «may» va el infinitivo «be».
+- it is no use + -ing | no sirve de nada hacer algo | «Useless» se expresa con «it is no use» + -ing. | use | usa «not» ante un sustantivo: es «no use». | deja «try» sin -ing, que la expresión exige. | mete «for», que sobra: el -ing va directo.
+- whose | cuyo, cuya | «That man's car» indica posesión: «whose» + sustantivo, sin artículo. | whose | repite el posesivo: «whose» ya significa «his». | añade «the», pero «whose» va seguido directamente del sustantivo. | añade «of», que sobra: «whose» ya expresa posesión.
+- only by + -ing | solo haciendo algo | «By» + -ing expresa cómo se consigue algo; «only» recoge «only because». | by | deja «work» sin -ing después de la preposición «by». | usa infinitivo con «to»; tras «by» va -ing. | pone una oración tras «by», que pide -ing.
+- otherwise | si no, de lo contrario | «Otherwise» resume «if we do not leave now» y conserva el resto de la oración. | otherwise | invierte, pero «otherwise» no provoca inversión. | añade «that», que sobra detrás de «otherwise». | habla de un pasado que no ocurrió; el tren aún no ha salido.
 `)
