@@ -15,9 +15,13 @@ const SAVE_DELAY_MS = 3000
 let saveTimer, running = null, again = false
 
 function setSync(state) {
-  const label = document.getElementById('sync')
-  label.dataset.state = state
-  label.textContent = SYNC_TEXT[state]
+  const button = document.getElementById('sync')
+  button.dataset.state = state
+  button.title = `Tus datos: ${SYNC_TEXT[state]}`
+  button.setAttribute('aria-label', button.title)
+  document.getElementById('sync-state').textContent = SYNC_TEXT[state]
+  document.getElementById('data-sync').hidden = !syncToken()
+  document.getElementById('sync-setup').textContent = syncToken() ? 'Conexión con GitHub' : 'Sincronizar dispositivos'
 }
 
 function syncToken() {
@@ -131,7 +135,7 @@ function renderSync() {
     + '<p role="alert" id="sync-note"></p>'
   const note = text => { const p = view.querySelector('#sync-note'); if (p) p.textContent = text }
   if (connected) {
-    view.querySelector('#sync-now').onclick = async () => { await syncNow(); note(document.getElementById('sync').textContent) }
+    view.querySelector('#sync-now').onclick = async () => { await syncNow(); note(SYNC_TEXT[document.getElementById('sync').dataset.state]) }
     view.querySelector('#disconnect').onclick = () => { localStorage.removeItem(TOKEN_KEY); setSync('local'); renderSync() }
     return
   }

@@ -82,9 +82,9 @@ function contextOf({ ex, id }, sentences = 1) {
   }
 }
 
-function sentenceHtml(gap) {
+function sentenceHtml(gap, solved = true) {
   const { before, after } = contextOf(gap)
-  return `${esc(before)}<mark>${esc(gap.answer)}</mark>${esc(after)}`
+  return `${esc(before)}${solved ? `<mark>${esc(gap.answer)}</mark>` : '<i class="slot"></i>'}${esc(after)}`
 }
 
 const lookupHtml = gap => `<a class="lookup" href="https://www.wordreference.com/enes/${encodeURIComponent(gap.lookup)}" target="_blank" rel="noopener noreferrer"><span>WordReference: <span lang="en">${esc(gap.lookup)}</span></span></a>`
@@ -94,6 +94,11 @@ function trapHtml(gap, picked) {
   if (!picked) return ''
   const trap = gap.traps[gap.options.indexOf(picked) - 1] ?? 'fue lo que escribiste.'
   return `<p class="trap"><s lang="en">${esc(picked)}</s> ${esc(trap)}</p>`
+}
+
+function alsoHtml(gap, picked) {
+  const others = gap.accepted.filter(valid => !picked || !sameAnswer(valid, picked)).slice(0, 3)
+  return others.length ? `<p class="also">También vale: ${others.map(valid => `<b lang="en">${esc(valid)}</b>`).join(', ')}.</p>` : ''
 }
 
 // Arranque del ejercicio, con sus huecos vacíos.
@@ -137,6 +142,7 @@ function currentPage() {
 
 function route() {
   closeMenu()
+  dataPanel.hidePopover()
   onKey = null
   refresh = null
   const { page, arg } = currentPage()
@@ -158,20 +164,37 @@ function lastPart() {
 
 // ---------- Inicio ----------
 
+const triesOf = ex => store.results[ex.id]?.tries ?? []
+
+// Acierto de los últimos intentos; con menos de tres la cifra engañaría.
+function recentAccuracy(exercises) {
+  const recent = exercises.flatMap(ex => triesOf(ex).map(({ at, score }) => ({ at, score, of: maxPoints(ex) })))
+    .sort((a, b) => a.at - b.at).slice(-5)
+  const total = key => recent.reduce((sum, attempt) => sum + attempt[key], 0)
+  return recent.length < 3 ? null : Math.round(100 * total('score') / total('of'))
+}
+
+function examScores() {
+  const byExam = new Map()
+  for (const { at, score, exam } of EXERCISES.flatMap(triesOf)) if (exam) byExam.set(at, (byExam.get(at) ?? 0) + score)
+  return [...byExam].sort(([a], [b]) => a - b).map(([, score]) => score)
+}
+
 function renderHome(part) {
   try { localStorage.setItem(`${STORE_KEY}-part`, part) } catch { /* solo es comodidad */ }
-  refresh = () => { if (!view.querySelector('#confirm-import')) repaint(() => renderHome(part)) }
+  refresh = () => repaint(() => renderHome(part))
   const ofPart = n => EXERCISES.filter(ex => ex.part === n)
   const tabs = Object.entries(PARTS).map(([n, { name, hint }]) => {
     const list = ofPart(Number(n))
     const done = list.filter(ex => store.results[ex.id]).length
+    const accuracy = recentAccuracy(list)
     const ticks = list.map(ex => `<i class="${store.drafts[ex.id] ? 'half' : store.results[ex.id] ? 'done' : ''}"></i>`).join('')
     return `<a class="part" href="#parte-${n}" ${Number(n) === part ? 'aria-current="true"' : ''}>
       <span class="part-n"><span class="sr">Parte </span>${n}</span>
       <strong lang="en">${name}</strong>
       <span class="part-hint">${hint}</span>
       <span class="ticks" aria-hidden="true">${ticks}</span>
-      <span class="part-done">${done} de ${list.length}</span>
+      <span class="part-done">${done} de ${list.length}${accuracy === null ? '' : ` · <b>${accuracy} %</b> de acierto`}</span>
     </a>`
   }).join('')
 
@@ -183,6 +206,7 @@ function renderHome(part) {
     return `<li><a href="#ejercicio-${ex.id}"><span lang="en">${ex.title}</span>${status}</a></li>`
   }).join('')
 
+  const scores = examScores().slice(-4)
   const next = ofPart(part).find(ex => store.drafts[ex.id]) ?? nextExercise(part)
   view.innerHTML = `
     <h1 class="ask">¿Qué parte practicas hoy?</h1>
@@ -192,16 +216,9 @@ function renderHome(part) {
       <span class="preview" lang="en">${previewHtml(next)}</span>
       <span class="btn">${store.drafts[next.id] ? 'Continuar' : store.results[next.id] ? 'Repetir' : 'Empezar'}</span>
     </a>
-    <a class="exam" href="#simulacro"><strong>${loadExam() ? 'Continuar el simulacro' : 'Simulacro de examen'}</strong><span>Como el digital: por partes, con reloj y nota sobre 36</span></a>
+    <a class="exam" href="#simulacro"><strong>${loadExam() ? 'Continuar el simulacro' : 'Simulacro de examen'}</strong><span>${scores.length ? `Tus notas sobre 36: ${scores.join(' · ')}` : 'Como el digital: por partes, con reloj y nota sobre 36'}</span></a>
     <h2>Todos los de la parte ${part}</h2>
-    <ol class="exercises">${rows}</ol>
-    <footer class="backup">
-      <a class="link" href="#sincronizar">Sincronizar dispositivos</a>
-      <button class="link" id="export">Exportar copia</button>
-      <label class="link">Importar copia<input type="file" id="import" accept="application/json,.json"></label>
-    </footer>`
-  view.querySelector('#export').onclick = exportBackup
-  view.querySelector('#import').onchange = importBackup
+    <ol class="exercises">${rows}</ol>`
 }
 
 // El siguiente sin hacer; si están todos hechos, el que sigue al actual.
@@ -212,10 +229,16 @@ function nextExercise(part, currentId) {
   return rotated.find(ex => !store.results[ex.id]) ?? rotated[0]
 }
 
-function backupNote(text) {
-  const footer = view.querySelector('.backup')
-  footer?.querySelector('p')?.remove()
-  footer?.insertAdjacentHTML('afterbegin', `<p role="alert">${text}</p>`)
+// ---------- Copias ----------
+
+const dataPanel = document.getElementById('data')
+const dataNote = document.getElementById('data-note')
+
+function bindDataPanel() {
+  document.getElementById('data-sync').onclick = syncNow
+  document.getElementById('export').onclick = exportBackup
+  document.getElementById('import').onchange = importBackup
+  dataPanel.addEventListener('toggle', e => { if (e.newState === 'closed') dataNote.innerHTML = '' })
 }
 
 function exportBackup() {
@@ -227,21 +250,20 @@ function exportBackup() {
 }
 
 async function importBackup({ target }) {
-  const footer = view.querySelector('.backup')
   try {
     const incoming = readStore(await target.files[0].text())
-    footer.innerHTML = `<p>La copia sustituirá tu progreso en todos tus dispositivos.</p>
-      <button class="link" id="confirm-import">Sustituir</button><button class="link" id="cancel-import">Cancelar</button>`
-    footer.querySelector('#cancel-import').onclick = route
-    footer.querySelector('#confirm-import').onclick = () => {
+    dataNote.innerHTML = `<p>La copia sustituirá tu progreso en todos tus dispositivos.</p>
+      <div><button class="btn primary" id="confirm-import">Sustituir</button><button class="btn" id="cancel-import">Cancelar</button></div>`
+    dataNote.querySelector('#cancel-import').onclick = () => { dataNote.innerHTML = '' }
+    dataNote.querySelector('#confirm-import').onclick = () => {
       store = { ...incoming, at: store.at }
       save(...exerciseById.keys())
       route()
     }
   } catch {
-    target.value = ''
-    backupNote('Ese fichero no es una copia de esta aplicación. Elige uno creado con «Exportar copia».')
+    dataNote.innerHTML = '<p>Ese fichero no es una copia de esta aplicación. Elige uno creado con «Exportar copia».</p>'
   }
+  target.value = ''
 }
 
 // ---------- Hojas de respuesta ----------
@@ -257,6 +279,7 @@ function normalize(text, { d, s }) {
     .replace(/\bcan't\b|\bcan not\b/g, 'cannot').replace(/\bwon't\b/g, 'will not').replace(/n't\b/g, ' not')
     .replace(/'ve\b/g, ' have').replace(/'ll\b/g, ' will').replace(/'re\b/g, ' are').replace(/'m\b/g, ' am')
     .replace(/'d\b/g, d).replace(/'s\b/g, s)
+    .replace(/\bapologiz/g, 'apologis').replace(/\bcanceled\b/g, 'cancelled')
 }
 
 const sameAnswer = (a, b) => AMBIGUOUS.some(reading => normalize(a, reading) === normalize(b, reading))
@@ -273,6 +296,22 @@ function brokenRule({ ex, key }, value) {
   // 's puede ser posesivo: se cuentan las dos lecturas y basta con que una cumpla.
   const counts = [' is', "'s"].map(s => normalize(value, { d: ' had', s }).split(' ').length)
   return counts.some(n => n >= 3 && n <= 6) ? null : `Son ${counts[0]} palabras y el examen pide de 3 a 6. Una contracción cuenta como dos.`
+}
+
+function editDistance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    row = row.reduce((next, above, j) => [...next, j ? Math.min(above + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1])) : i], [])
+  }
+  return row[b.length]
+}
+
+const isNearMiss = (gap, value) => [gap.answer, ...gap.accepted].some(valid =>
+  editDistance(valid.toLowerCase(), value.trim().toLowerCase()) <= (valid.length > 6 ? 2 : valid.length > 4 ? 1 : 0))
+
+function writtenHint(gap, value) {
+  if (gap.ex.part === 3 && value.trim().toUpperCase() === gap.key) return 'Es la palabra dada: hay que transformarla.'
+  return brokenRule(gap, value) ?? (isNearMiss(gap, value) ? 'Casi: compárala letra a letra. El examen no perdona ni una.' : null)
 }
 
 // Parte 4: la mitad correcta más larga de lo escrito y la que faltaba. La palabra clave sola no puntúa.
@@ -397,17 +436,20 @@ function bindSheet({ gaps, all = gaps, first = 1, answers, keep, onCheck, onPain
 
 const sumPoints = (gaps, points) => gaps.reduce((sum, gap) => sum + points(gap), 0)
 
-function recordBest(ex, points) {
+// `at` identifica el intento: volver a guardarlo lo corrige en vez de duplicarlo.
+function recordTry(ex, points, at, exam) {
   const score = sumPoints(ex.gaps.map(gap => gapById.get(gap.id)), points)
-  store.results[ex.id] = { best: Math.max(score, bestPoints(ex)), of: maxPoints(ex) }
+  const others = triesOf(ex).filter(attempt => attempt.at !== at)
+  store.results[ex.id] = { best: Math.max(score, bestPoints(ex)), of: maxPoints(ex), tries: [...others, { at, score, ...exam && { exam } }] }
 }
 
-// `points(gap)` son los puntos ganados; `record(points)` guarda la nota y `summary(points)` da el texto de la cabecera.
+// `points(gap)` son los puntos ganados; `record(points, at)` guarda la nota y `summary(points)` da el texto de la cabecera.
 function correctSheet({ gaps, answers, record, summary, actions }) {
+  const at = Date.now()
   const own = new Set()
   const before = new Map()
   const points = gap => own.has(gap.id) ? pointsOf(gap) : scoreOf(gap, answers[gap.id])
-  const keep = () => { record?.(points); save(...new Set(gaps.map(gap => gap.ex.id))) }
+  const keep = () => { record?.(points, at); save(...new Set(gaps.map(gap => gap.ex.id))) }
   for (const gap of gaps) {
     const known = store.misses[gap.id]
     before.set(gap.id, known && { ...known })
@@ -422,8 +464,9 @@ function correctSheet({ gaps, answers, record, summary, actions }) {
     if (known) store.misses[gap.id] = { ...known, solved: true }
     else delete store.misses[gap.id]
     keep()
+    const origin = view.querySelector('#sheet:popover-open') ? `.gap[data-gap="${gap.id}"]` : `#why-${gap.id} summary`
     repaint(() => showReview({ gaps, answers, points, summary, actions, acceptOwn }))
-    view.querySelector(`#why-${gap.id} summary`).focus({ preventScroll: true })
+    view.querySelector(origin).focus({ preventScroll: true })
   }
   closeMenu()
   refresh = null
@@ -436,12 +479,6 @@ function showReview({ gaps, answers, points, summary, actions, acceptOwn }) {
   const failed = gaps.filter(gap => !ok(gap)).length
   const tone = gap => ok(gap) ? 'right' : points(gap) ? 'half' : 'wrong'
   const label = (gap, i) => `Hueco ${i + 1}: ${{ right: 'correcto', half: 'a medias', wrong: 'incorrecto' }[tone(gap)]}`
-  const showWhy = gap => {
-    const note = document.getElementById(`why-${gap.id}`)
-    note.querySelector('details').open = true
-    note.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-    note.focus({ preventScroll: true })
-  }
   const verdict = gap => {
     const picked = answers[gap.id]
     if (ok(gap)) return `<b>${esc(sameAnswer(picked, gap.answer) ? gap.answer : picked)}</b>`
@@ -455,8 +492,39 @@ function showReview({ gaps, answers, points, summary, actions, acceptOwn }) {
       const { good, missing } = rightHalf(gap, picked)
       return `<p class="halves"><b>1 de 2 puntos.</b> Bien: <b lang="en">${esc(good)}</b>. La otra mitad era <b lang="en">${esc(missing)}</b>.</p>`
     }
-    const rule = !gap.options.includes(picked) && brokenRule(gap, picked)
-    return rule ? `<p class="trap">${esc(rule)}</p>` : ''
+    const hint = !gap.options.includes(picked) && writtenHint(gap, picked)
+    return hint ? `<p class="trap">${esc(hint)}</p>` : ''
+  }
+  const whyHtml = gap => {
+    const picked = answers[gap.id]
+    const written = picked && !gap.options.includes(picked)
+    return `${markHtml(gap)}
+      <p class="meaning"><b lang="en">${esc(gap.term)}</b>: ${esc(gap.meaning)}</p>
+      <p class="quote" lang="en">${sentenceHtml(gap)}</p>
+      <p>${esc(gap.why)}</p>
+      ${alsoHtml(gap, picked)}
+      ${ok(gap) || written ? '' : trapHtml(gap, picked)}
+      <p class="meta">${lookupHtml(gap)}${!ok(gap) && written ? `<button class="link" data-own="${gap.id}">Mi respuesta también vale</button>` : ''}</p>`
+  }
+  const bindOwn = root => root.querySelectorAll('[data-own]').forEach(button => button.onclick = () => acceptOwn(gapById.get(button.dataset.own)))
+  // Hoja inferior con la explicación de un hueco, que sigue a la vista en el texto.
+  const showWhy = i => {
+    const gap = gaps[i]
+    const sheet = view.querySelector('#sheet')
+    const field = view.querySelector(`.gap[data-gap="${gap.id}"]`)
+    const body = sheet.querySelector('.sheet-body')
+    body.className = `sheet-body ${tone(gap)}`
+    body.innerHTML = `<p class="verdict" lang="en">${verdict(gap)}</p>${whyHtml(gap)}`
+    body.scrollTop = 0
+    bindOwn(body)
+    sheet.querySelector('#sheet-at').textContent = `${i + 1} de ${gaps.length}`
+    const step = (selector, to) => Object.assign(sheet.querySelector(selector), { disabled: !gaps[to], onclick: () => showWhy(to) })
+    step('#sheet-prev', i - 1)
+    step('#sheet-next', i + 1)
+    view.querySelector('.gap.current')?.classList.remove('current')
+    field.classList.add('current')
+    if (!sheet.matches(':popover-open')) sheet.showPopover()
+    field.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
   gaps.forEach((gap, i) => {
     const button = document.createElement('button')
@@ -464,33 +532,34 @@ function showReview({ gaps, answers, points, summary, actions, acceptOwn }) {
     button.dataset.gap = gap.id
     button.setAttribute('aria-label', `${label(gap, i)}, ${gap.answer}. Ver explicación`)
     button.innerHTML = `<small>${i + 1}</small>${verdict(gap)}`
-    button.onclick = () => showWhy(gap)
+    button.onclick = () => showWhy(i)
     view.querySelector(`[data-gap="${gap.id}"]`).replaceWith(button)
   })
   view.querySelectorAll('.bar, .mode').forEach(x => x.remove())
   const text = summary?.(points)
   view.querySelector('#result').innerHTML = `<div class="result">
     <strong>${sumPoints(gaps, points)}<span>/${sumPoints(gaps, pointsOf)}</span></strong>
-    <div>${text ?? ''}<p>${failed === 0 ? 'Todo correcto.' : `${plural(failed, 'fallo guardado', 'fallos guardados')} en tus tarjetas.`} Toca un número para ver su explicación.</p></div>
+    <div>${text ?? ''}<p>${failed === 0 ? 'Todo correcto.' : `${plural(failed, 'fallo guardado', 'fallos guardados')} en tus tarjetas.`} Toca un hueco o un número para ver su explicación.</p></div>
     <div class="marks ${gaps.length > 10 ? 'many' : ''}">${gaps.map((gap, i) => `<button class="${tone(gap)}" aria-label="${label(gap, i)}">${i + 1}</button>`).join('')}</div></div>`
-  view.querySelectorAll('.marks button').forEach((button, i) => button.onclick = () => showWhy(gaps[i]))
+  view.querySelectorAll('.marks button').forEach((button, i) => button.onclick = () => showWhy(i))
   view.querySelector('#review').innerHTML = `
     <h2>Por qué</h2>
-    <ol class="why">${gaps.map((gap, i) => {
-      const picked = answers[gap.id]
-      const written = picked && !gap.options.includes(picked)
-      return `<li id="why-${gap.id}" tabindex="-1" class="${tone(gap)}"><details ${ok(gap) ? '' : 'open'}>
+    <ol class="why">${gaps.map((gap, i) => `<li id="why-${gap.id}" class="${tone(gap)}"><details ${ok(gap) ? '' : 'open'}>
         <summary><small>${i + 1}</small><span class="verdict" lang="en">${verdict(gap)}</span></summary>
-        ${markHtml(gap)}
-        <p class="meaning"><b lang="en">${esc(gap.term)}</b>: ${esc(gap.meaning)}</p>
-        <p class="quote" lang="en">${sentenceHtml(gap)}</p>
-        <p>${esc(gap.why)}</p>
-        ${ok(gap) || written ? '' : trapHtml(gap, picked)}
-        <p class="meta">${lookupHtml(gap)}${!ok(gap) && written ? `<button class="link" data-own="${gap.id}">Mi respuesta también vale</button>` : ''}</p></details>
-      </li>`
-    }).join('')}</ol>
-    <div class="actions">${actions}${failed ? '<a class="btn" href="#tarjetas">Repasar tarjetas</a>' : ''}</div>`
-  view.querySelectorAll('[data-own]').forEach(button => button.onclick = () => acceptOwn(gapById.get(button.dataset.own)))
+        ${whyHtml(gap)}</details>
+      </li>`).join('')}</ol>
+    <div class="actions">${actions}${failed ? '<a class="btn" href="#tarjetas">Repasar tarjetas</a>' : ''}</div>
+    <div id="sheet" popover role="dialog" aria-label="Explicación">
+      <div class="sheet-head"><button id="sheet-prev" aria-label="Anterior">‹</button><span id="sheet-at"></span><button id="sheet-next" aria-label="Siguiente">›</button><button id="sheet-close" popovertarget="sheet" popovertargetaction="hide" aria-label="Cerrar">×</button></div>
+      <div class="sheet-body" aria-live="polite"></div>
+    </div>`
+  bindOwn(view.querySelector('.why'))
+  const sheet = view.querySelector('#sheet')
+  sheet.addEventListener('toggle', e => { if (e.newState === 'closed') view.querySelector('.gap.current')?.classList.remove('current') })
+  onKey = e => {
+    const target = { ArrowLeft: '#sheet-prev', ArrowRight: '#sheet-next' }[e.key]
+    if (target && sheet.matches(':popover-open')) sheet.querySelector(target).click()
+  }
   view.querySelector('#again').onclick = route
 }
 
@@ -524,7 +593,7 @@ function renderExercise(ex) {
     },
     onCheck: () => correctSheet({
       gaps, answers,
-      record: points => { recordBest(ex, points); delete store.drafts[ex.id] },
+      record: (points, at) => { recordTry(ex, points, at); delete store.drafts[ex.id] },
       actions: `<a class="btn primary" href="#ejercicio-${nextExercise(ex.part, ex.id).id}">Siguiente ejercicio</a><button class="btn" id="again">Repetir</button>`,
     }),
   })
@@ -693,7 +762,7 @@ function renderExam(exam) {
     view.innerHTML = `<h1>Simulacro</h1><div id="result" aria-live="polite"></div>${list.map(ex => examPartHtml(ex, all)).join('')}<section id="review"></section>`
     correctSheet({
       gaps: all, answers,
-      record: points => list.forEach(ex => recordBest(ex, points)),
+      record: (points, at) => list.forEach(ex => recordTry(ex, points, at, true)),
       summary: points => `<p class="by-part">${list.map(ex => {
         const own = all.filter(gap => gap.ex === ex)
         return `<span>Parte ${ex.part}: <b>${sumPoints(own, points)}/${maxPoints(ex)}</b></span>`
@@ -830,14 +899,16 @@ function startCards(cards, scheduled) {
       <div class="deck-head"><h1>Tarjetas</h1><p class="task">${known} de ${total}</p></div>
       <span class="meter wide"><i style="width:${100 * known / total}%"></i></span>
       <article class="card ${queue.length > 1 ? 'more' : ''}">
-        <p class="card-term" lang="en">${esc(gap.term)}</p>
-        <p class="quote" lang="en">${sentenceHtml(gap)}</p>
-        ${flipped ? `<div class="card-back"><p class="card-meaning">${esc(gap.meaning)}</p>
+        <p class="card-meaning">${esc(gap.meaning)}</p>
+        ${gap.ex.part === 4 ? `<p class="quote" lang="en">${esc(gap.original)}</p>` : ''}
+        ${gap.key ? `<p class="key" lang="en">${gap.key}</p>` : ''}
+        <p class="card-sentence" lang="en">${sentenceHtml(gap, flipped)}</p>
+        ${flipped ? `<div class="card-back">${gap.term === gap.answer ? '' : `<p class="card-term" lang="en">${esc(gap.term)}</p>`}
           <p>${esc(gap.why)}</p>${trapHtml(gap, miss.picked)}<p class="meta">${lookupHtml(gap)}</p></div>` : ''}
       </article>
       <div class="rate">${flipped
         ? RATINGS.map((r, i) => `<button class="btn" data-rate="${i}">${r.label}<kbd>${i + 1}</kbd></button>`).join('')
-        : '<button class="btn primary" id="flip">Ver significado<kbd>Espacio</kbd></button>'}</div>`
+        : '<button class="btn primary" id="flip">Ver respuesta<kbd>Espacio</kbd></button>'}</div>`
     if (!flipped) view.querySelector('#flip').onclick = () => show(true)
     view.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => rate(Number(b.dataset.rate)))
     onKey = e => {
@@ -900,6 +971,7 @@ addEventListener('storage', e => {
   renderNav()
   refresh?.([...exerciseById.keys()])
 })
+bindDataPanel()
 route()
 startSync()
 if (location.protocol !== 'file:') navigator.serviceWorker?.register('sw.js')

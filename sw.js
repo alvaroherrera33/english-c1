@@ -1,5 +1,5 @@
 // VERSION y FILES los escribe tools/build.js
-const VERSION = 'uoe-eae324912375'
+const VERSION = 'uoe-230ace1a6310'
 const FILES = ["./","index.html","style.css","app.js","sync.js","manifest.webmanifest","data/accepted.js","data/parser.js","data/part1.js","data/part1b.js","data/part2.js","data/part2b.js","data/part3.js","data/part3b.js","data/part4.js","data/part4b.js","icons/192.png","icons/512.png","icons/maskable.png"]
 
 self.addEventListener('install', event => {

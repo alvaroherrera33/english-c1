@@ -5,7 +5,7 @@
   <title>Use of English C1</title>
   <meta name="description" content="Práctica del Use of English de C1 Advanced">
   <meta name="google" content="notranslate">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235b2a6e'/><path d='M8 22h16' stroke='%23f5b73b' stroke-width='3' stroke-linecap='round'/></svg>">
   <meta name="theme-color" content="#f8f5f8" media="(prefers-color-scheme: light)">
@@ -17,8 +17,16 @@
 <body>
   <header class="top">
     <a class="brand" href="#inicio"><span>Use of English</span> <b>C1</b></a>
-    <a id="sync" href="#sincronizar" role="status"></a>
     <nav id="nav" aria-label="Secciones"></nav>
+    <button id="sync" popovertarget="data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5a4.2 4.2 0 0 1-.6-8.4A5.8 5.8 0 0 1 17.6 9a4.8 4.8 0 0 1-.4 9.5z"/></svg></button>
+    <div id="data" popover aria-label="Tus datos">
+      <p id="sync-state" role="status"></p>
+      <button id="data-sync"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 0 0-14.500 2M5 16a8 8 0 0 0 14.500-2M19.500 3.500V8H15M4.500 20.500V16H9"/></svg>Sincronizar ahora</button>
+      <a href="#sincronizar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h11v9H4zM2 18h9M16 9h5v10h-5z"/></svg><span id="sync-setup"></span></a>
+      <button id="export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 10.500 12 15l4.500-4.500M5 20h14"/></svg>Exportar copia</button>
+      <label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M5 20h14"/></svg>Importar copia<input type="file" id="import" accept="application/json,.json"></label>
+      <div id="data-note" role="alert"></div>
+    </div>
   </header>
   <main id="view" tabindex="-1"></main>
   <div id="menu" role="listbox" hidden></div>
