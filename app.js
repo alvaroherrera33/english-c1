@@ -324,7 +324,8 @@ function writtenHint(gap, value) {
   return brokenRule(gap, value) ?? (isNearMiss(gap, value) ? 'Casi: compárala letra a letra. El examen no perdona ni una.' : null)
 }
 
-// Parte 4: la mitad correcta más larga de lo escrito y la que faltaba. La palabra clave sola no puntúa.
+// Parte 4: la mitad correcta más larga de lo escrito y la que faltaba. Ni la palabra clave sola ni una gramatical suelta puntúan.
+const FUNCTION_WORDS = new Set('a an the of in on at to for with from by about that is was did had my i'.split(' '))
 function rightHalf(gap, value) {
   const matches = ([start, end]) => AMBIGUOUS.flatMap(reading => {
     const [whole, first, last] = [value, start, end].map(text => normalize(text, reading))
@@ -334,7 +335,7 @@ function rightHalf(gap, value) {
     ]
   })
   return gap.halves.flatMap(matches)
-    .filter(({ good }) => good.toUpperCase() !== gap.key)
+    .filter(({ good }) => good.toUpperCase() !== gap.key && !FUNCTION_WORDS.has(good.toLowerCase()))
     .sort((a, b) => b.good.length - a.good.length)[0]
 }
 
