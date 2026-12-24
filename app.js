@@ -2,7 +2,7 @@ const PARTS = {
   1: { name: 'Multiple-choice cloze', hint: 'Vocabulario: colocaciones, phrasal verbs y expresiones.', task: 'Elige la palabra que mejor encaja en cada hueco.', exam: 'For each question, choose the correct answer for each gap.' },
   2: { name: 'Open cloze', hint: 'Gramática: preposiciones, conectores, relativos y auxiliares.', task: 'Completa cada hueco con la palabra que falta.', writeTask: 'Escribe una sola palabra en cada hueco, sin contracciones.', exam: 'For each question, write the correct answer. Write <b>one</b> word for each gap.' },
   3: { name: 'Word formation', hint: 'Derivación: prefijos, sufijos y categoría de palabra.', task: 'Elige la forma correcta de la palabra en mayúsculas.', writeTask: 'Escribe la forma correcta de la palabra en mayúsculas.', exam: 'For each question, write the correct answer. Change the word in capitals so that it fits the gap.' },
-  4: { name: 'Key word transformations', hint: 'Reformular una frase usando una palabra dada.', task: 'Completa la segunda frase para que signifique lo mismo que la primera, usando la palabra clave.', writeTask: 'Completa la segunda frase con 3 a 6 palabras, incluida la palabra clave sin cambiarla. Cada mitad correcta vale un punto.', exam: 'For each question, finish the second sentence so that it means the same as the first. Use <b>three to six</b> words, including the word given. Do not change that word.' },
+  4: { name: 'Key word transformations', hint: 'Reformular una frase usando una palabra dada.', task: 'Completa la segunda frase para que signifique lo mismo que la primera, usando la palabra clave.', writeTask: 'Completa la segunda frase con 3 a 6 palabras, incluida la palabra clave sin cambiarla. Mejor sin contraer. Cada mitad correcta vale un punto.', exam: 'For each question, finish the second sentence so that it means the same as the first. Use <b>three to six</b> words, including the word given. Do not change that word.' },
 }
 const TYPES = {
   a: 'Pasiva y causativa', b: 'Adverbios', c: 'Colocaciones', d: 'Artículos y cuantificadores', e: 'Expresiones fijas', f: 'Phrasal verbs',
@@ -285,8 +285,11 @@ function normalize(text, { d, s }) {
     .replace(/\bcan't\b|\bcan not\b/g, 'cannot').replace(/\bwon't\b/g, 'will not').replace(/n't\b/g, ' not')
     .replace(/'ve\b/g, ' have').replace(/'ll\b/g, ' will').replace(/'re\b/g, ' are').replace(/'m\b/g, ' am')
     .replace(/'d\b/g, d).replace(/'s\b/g, s)
-    .replace(/\bapologiz/g, 'apologis').replace(/\bcanceled\b/g, 'cancelled').trim()
+    .replace(/iz(e[drs]?|ing|ations?)\b/g, 'is$1').replace(/\bcanceled\b/g, 'cancelled').trim()
 }
+
+// El 's solo cuenta tras pronombre: tras un nombre es posesivo.
+const CONTRACTION = /n['’‘´`]t\b|['’‘´`](d|ll|ve|re|m)\b|\b(it|he|she|that|there|what|who)['’‘´`]s\b/i
 
 const sameAnswer = (a, b) => AMBIGUOUS.some(reading => normalize(a, reading) === normalize(b, reading))
 const isRight = (gap, value) => [gap.answer, ...gap.accepted].some(valid => sameAnswer(valid, value))
@@ -495,13 +498,17 @@ function showReview({ gaps, answers, points, summary, actions, acceptOwn }) {
     if (ok(gap)) return `<b>${esc(sameAnswer(picked, gap.answer) ? gap.answer : picked)}</b>`
     return `${picked ? `<s>${esc(picked)}</s> ` : ''}<b>${esc(gap.answer)}</b>${picked ? '' : ' <em lang="es">sin contestar</em>'}`
   }
+  const contracted = gap => gap.ex.part === 4 && points(gap) > 0 && CONTRACTION.test(answers[gap.id])
   // Por qué lo escrito no puntúa entero: norma incumplida o mitad que falla.
   const markHtml = gap => {
     const picked = answers[gap.id]
-    if (ok(gap) || !picked) return ''
+    if (!picked) return ''
+    const fullForms = contracted(gap)
+      ? '<p class="halves">Puntúa, pero en el examen escribe la forma completa: el manual de Cambridge pide no contraer.</p>' : ''
+    if (ok(gap)) return fullForms
     if (points(gap)) {
       const { good, missing } = rightHalf(gap, picked)
-      return `<p class="halves"><b>1 de 2 puntos.</b> Bien: <b lang="en">${esc(good)}</b>. La otra mitad era <b lang="en">${esc(missing)}</b>.</p>`
+      return `<p class="halves"><b>1 de 2 puntos.</b> Bien: <b lang="en">${esc(good)}</b>. La otra mitad era <b lang="en">${esc(missing)}</b>.</p>${fullForms}`
     }
     const hint = !gap.options.includes(picked) && writtenHint(gap, picked)
     return hint ? `<p class="trap">${esc(hint)}</p>` : ''
@@ -556,7 +563,7 @@ function showReview({ gaps, answers, points, summary, actions, acceptOwn }) {
   view.querySelectorAll('.marks button').forEach((button, i) => button.onclick = () => showWhy(i))
   view.querySelector('#review').innerHTML = `
     <h2>Por qué</h2>
-    <ol class="why">${gaps.map((gap, i) => `<li id="why-${gap.id}" class="${tone(gap)}"><details ${ok(gap) ? '' : 'open'}>
+    <ol class="why">${gaps.map((gap, i) => `<li id="why-${gap.id}" class="${tone(gap)}"><details ${ok(gap) && !contracted(gap) ? '' : 'open'}>
         <summary><small>${i + 1}</small><span class="verdict" lang="en">${verdict(gap)}</span></summary>
         ${whyHtml(gap)}</details>
       </li>`).join('')}</ol>
