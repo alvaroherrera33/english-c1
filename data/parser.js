@@ -41,10 +41,14 @@ function part(number, source) {
 }
 
 // Respuestas que también valen al escribir. Una línea por hueco: `2-7-3 = una | otra`.
+// En la parte 4 van todas, la principal primero, y « / » separa las dos mitades que puntúan.
 function accept(source) {
   const gaps = new Map(EXERCISES.flatMap(ex => ex.gaps.map(gap => [gap.id, gap])))
   for (const line of source.trim().split('\n')) {
     const [id, list] = line.split(' = ')
-    gaps.get(id).accepted = list.split(' | ')
+    const gap = gaps.get(id)
+    const answers = list.split(' | ')
+    if (id.startsWith('4-')) gap.halves = answers.map(answer => answer.split(' / '))
+    gap.accepted = gap.halves ? gap.halves.slice(1).map(halves => halves.join(' ')) : answers
   }
 }
