@@ -298,7 +298,11 @@ function brokenRule({ ex, key }, value) {
     if (words.length > 1) return 'Solo se admite una palabra.'
     return ex.part === 2 && /['’‘´`]/.test(value) ? 'Aquí no valen las contracciones.' : null
   }
-  if (!words.some(word => word.replace(/[.,;:!?]/g, '').toUpperCase() === key)) return `Falta la palabra clave ${key}, sin cambiarla.`
+  if (!words.some(word => word.replace(/[.,;:!?]/g, '').toUpperCase() === key)) {
+    return new RegExp(`\\b${key}n['’‘´\`]t\\b`, 'i').test(value)
+      ? `La palabra clave no se puede contraer: escribe «${key.toLowerCase()} not».`
+      : `Falta la palabra clave ${key}, sin cambiarla.`
+  }
   // 's puede ser posesivo: se cuentan las dos lecturas y basta con que una cumpla.
   const counts = [' is', "'s"].map(s => normalize(value, { d: ' had', s }).split(' ').length)
   return counts.some(n => n >= 3 && n <= 6) ? null : `Son ${counts[0]} palabras y el examen pide de 3 a 6. Una contracción cuenta como dos.`
@@ -325,8 +329,8 @@ function rightHalf(gap, value) {
   const matches = ([start, end]) => AMBIGUOUS.flatMap(reading => {
     const [whole, first, last] = [value, start, end].map(text => normalize(text, reading))
     return [
-      ...whole.startsWith(`${first} `) ? [{ good: start, missing: end }] : [],
-      ...whole.endsWith(` ${last}`) ? [{ good: end, missing: start }] : [],
+      ...`${whole} `.startsWith(`${first} `) ? [{ good: start, missing: end }] : [],
+      ...` ${whole}`.endsWith(` ${last}`) ? [{ good: end, missing: start }] : [],
     ]
   })
   return gap.halves.flatMap(matches)
