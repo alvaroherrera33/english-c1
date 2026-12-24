@@ -70,7 +70,7 @@ async function readGist(id) {
 }
 
 function takeNewer(remote) {
-  const changed = Object.keys(remote).filter(id => exerciseById.has(id) && remote[id].at > (store.at[id] ?? 0))
+  const changed = Object.keys(remote).filter(id => syncedIds.has(id) && remote[id].at > (store.at[id] ?? 0))
   if (!changed.length) return
   for (const id of changed) unpackExercise(id, remote[id])
   persist()

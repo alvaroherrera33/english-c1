@@ -16,6 +16,7 @@ const STORE_KEY = 'use-of-english-c1'
 const view = document.getElementById('view')
 const menu = document.getElementById('menu')
 const exerciseById = new Map(EXERCISES.map(ex => [ex.id, ex]))
+const syncedIds = new Set([...exerciseById.keys(), ...OFFICIAL.map(({ id }) => id)])
 const gapById = new Map(EXERCISES.flatMap(ex => ex.gaps.map(gap => [gap.id, { ...gap, ex }])))
 
 // ---------- Datos guardados ----------
@@ -150,7 +151,7 @@ function renderNav() {
     link('inicio', 'Practicar') + link('fallos', 'Fallos', pending) + link('tarjetas', 'Tarjetas', dueCards().length)
 }
 
-// Direcciones: #inicio, #parte-2, #ejercicio-1-3, #fallos, #fallos-2, #fallos-f, #repaso, #repaso-2, #simulacro, #intento-<fecha>, #guia, #guia-f, #tarjetas, #sincronizar
+// Direcciones: #inicio, #parte-2, #ejercicio-1-3, #fallos, #fallos-2, #fallos-f, #repaso, #repaso-2, #simulacro, #intento-<fecha>, #guia, #guia-f, #oficiales, #tarjetas, #sincronizar
 function currentPage() {
   const [page, ...rest] = location.hash.slice(1).split('-')
   return { page, arg: rest.join('-') }
@@ -162,13 +163,14 @@ function route() {
   onKey = null
   refresh = null
   const { page, arg } = currentPage()
-  view.className = ['ejercicio', 'fallos', 'repaso', 'simulacro', 'intento', 'guia', 'tarjetas', 'sincronizar'].includes(page) ? 'column' : ''
+  view.className = ['ejercicio', 'fallos', 'repaso', 'simulacro', 'intento', 'guia', 'oficiales', 'tarjetas', 'sincronizar'].includes(page) ? 'column' : ''
   if (page === 'ejercicio' && exerciseById.has(arg)) renderExercise(exerciseById.get(arg))
   else if (page === 'fallos') renderMisses(arg)
   else if (page === 'repaso') startReview(arg)
   else if (page === 'simulacro') { const exam = loadExam(); exam ? renderExam(exam) : renderExamIntro() }
   else if (page === 'intento' && attemptAt(Number(arg)).length) renderAttempt(Number(arg))
   else if (page === 'guia') renderGuide(arg)
+  else if (page === 'oficiales') renderOfficial()
   else if (page === 'tarjetas') startCards(dueCards(), true)
   else if (page === 'sincronizar') renderSync()
   else renderHome(page === 'parte' && PARTS[arg] ? Number(arg) : lastPart())
@@ -300,6 +302,7 @@ function renderHome(part) {
       <span class="btn">${store.drafts[next.id] ? 'Continuar' : store.results[next.id] ? 'Repetir' : 'Empezar'}</span>
     </a>
     <a class="exam" href="#simulacro"><strong>${loadExam() ? 'Continuar el simulacro' : 'Simulacro de examen'}</strong><span>${scores.length ? `Tus notas sobre 36: ${scores.map(({ total }) => total).join(' · ')}. Último nivel: ${levelOf(scores.at(-1).useOfEnglish).name}` : 'Como el digital: por partes, con reloj y nota sobre 36'}</span></a>
+    <a class="exam" href="#oficiales"><strong>Exámenes oficiales</strong><span>Los gratuitos de Cambridge, con su clave</span></a>
     <a class="exam" href="#guia"><strong>Guía rápida</strong><span>La regla y la trampa de cada tipo de hueco</span></a>
     </div>
     <section class="list">
@@ -349,7 +352,7 @@ async function importBackup({ target }) {
     dataNote.querySelector('#cancel-import').onclick = () => { dataNote.innerHTML = '' }
     dataNote.querySelector('#confirm-import').onclick = () => {
       store = { ...incoming, at: store.at }
-      save(...exerciseById.keys())
+      save(...syncedIds)
       route()
     }
   } catch {
@@ -1011,7 +1014,7 @@ function renderExam(exam) {
     if (!clock.isConnected) return clearInterval(timer)
     const left = Math.max(0, Math.ceil((startedAt + EXAM_MINUTES * 60000 - Date.now()) / 1000))
     clock.textContent = left > 300 ? `${Math.ceil(left / 60)} min` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
-    clock.closest('.exam-top').classList.toggle('late', left <= 60)
+    clock.closest('.exam-top').classList.toggle('late', left <= 300)
     if (!left) { clearInterval(timer); finish() }
   }
   const timer = setInterval(tick, 1000)
@@ -1152,6 +1155,47 @@ function renderGuide(open) {
     <h1>Guía rápida</h1>
     <p class="task">Qué mirar en cada tipo de hueco. La misma regla sale al corregir, dentro de cada explicación.</p>
     ${Object.entries(guideGroups()).map(([part, types]) => `<h2>Sobre todo en la parte ${part}</h2><ul class="guides">${types.map(itemHtml).join('')}</ul>`).join('')}`
+}
+
+// ---------- Exámenes oficiales ----------
+
+const OFFICIAL_MAX = [8, 8, 8, 12]
+const sum = list => list.reduce((a, b) => a + b, 0)
+
+function renderOfficial() {
+  refresh = () => { if (!view.querySelector('.scores[open]')) repaint(renderOfficial) }
+  const scoresOf = id => store.results[id]?.tries ?? []
+  const keepScores = (id, tries) => {
+    if (tries.length) store.results[id] = { tries }
+    else delete store.results[id]
+    save(id)
+    repaint(renderOfficial)
+  }
+  const scoreHtml = (id, { at, parts }) => `<li><div><b>${sum(parts)}/36</b><span>${dateOf(at)}</span><span>Partes: ${parts.join(' · ')}</span><span>Nivel ${levelOf(sum(parts.slice(1))).name}</span>
+    <button class="link" data-test="${id}" data-at="${at}">Quitar</button></div></li>`
+  const testHtml = ({ id, name, note, links }) => `<section class="official">
+    <h2>${name}</h2>
+    <p class="muted">${note}</p>
+    <div class="actions">${links.map(([label, url], i) => `<a class="btn ${i ? '' : 'primary'}" href="${url}" target="_blank" rel="noopener">${label}</a>`).join('')}</div>
+    <details class="scores"><summary>Apuntar mi nota</summary><form data-test="${id}">
+      ${OFFICIAL_MAX.map((max, i) => `<label>Parte ${i + 1}<input type="number" inputmode="numeric" min="0" max="${max}" required><span>de ${max}</span></label>`).join('')}
+      <button class="btn">Guardar</button></form></details>
+    ${scoresOf(id).length ? `<ol class="past">${scoresOf(id).map(score => scoreHtml(id, score)).join('')}</ol>` : ''}
+  </section>`
+  view.innerHTML = `
+    <h1>Exámenes oficiales</h1>
+    <p class="task">Se abren en la web de Cambridge. Haz las partes 1 a 4 en unos ${EXAM_MINUTES} minutos, corrige con la clave y apunta aquí tu nota. En la parte 4, cada mitad correcta vale un punto.</p>
+    ${OFFICIAL.map(testHtml).join('')}`
+  view.querySelectorAll('.scores form').forEach(form => form.onsubmit = event => {
+    event.preventDefault()
+    const { test } = form.dataset
+    const parts = [...form.querySelectorAll('input')].map(input => input.valueAsNumber)
+    keepScores(test, [{ at: Date.now(), parts }, ...scoresOf(test)])
+  })
+  view.querySelectorAll('[data-at]').forEach(button => button.onclick = () => {
+    const { test, at } = button.dataset
+    keepScores(test, scoresOf(test).filter(score => score.at !== Number(at)))
+  })
 }
 
 // ---------- Tarjetas ----------
