@@ -182,8 +182,52 @@ function recentAccuracy(exercises) {
 
 function examScores() {
   const byExam = new Map()
-  for (const { at, score, exam } of EXERCISES.flatMap(triesOf)) if (exam) byExam.set(at, (byExam.get(at) ?? 0) + score)
-  return [...byExam].sort(([a], [b]) => a - b).map(([, score]) => score)
+  for (const ex of EXERCISES) for (const { at, score, exam } of triesOf(ex)) {
+    if (!exam) continue
+    const sums = byExam.get(at) ?? { total: 0, useOfEnglish: 0 }
+    byExam.set(at, { total: sums.total + score, useOfEnglish: sums.useOfEnglish + (ex.part > 1 ? score : 0) })
+  }
+  return [...byExam].sort(([a], [b]) => a - b).map(([, sums]) => sums)
+}
+
+// Tabla orientativa de Cambridge para las partes 2 a 4, sobre 28; la parte 1 cuenta en Reading.
+const LEVELS = [
+  { from: 23, name: 'C2', scale: '200 o más' },
+  { from: 16, name: 'C1', scale: '180–199' },
+  { from: 11, name: 'B2', scale: '160–179' },
+  { from: 0, name: 'por debajo de B2', scale: 'menos de 160' },
+]
+const levelOf = score => LEVELS.find(({ from }) => score >= from)
+
+function levelHtml(score) {
+  const level = levelOf(score)
+  const next = LEVELS[LEVELS.indexOf(level) - 1]
+  return `<p><b>Nivel ${level.name}</b>: ${score} de 28 en las partes 2 a 4, ${level.scale} en la escala de Cambridge.${next ? ` Para ${next.name}, desde ${next.from}.` : ''} Es orientativo.</p>`
+}
+
+// La parte con peor acierto reciente; antes, las que tienen menos de tres intentos, empezando por la menos practicada.
+function weakestPart() {
+  const rank = n => {
+    const list = EXERCISES.filter(ex => ex.part === n)
+    return recentAccuracy(list) ?? list.flatMap(triesOf).length - 3
+  }
+  return Object.keys(PARTS).map(Number).sort((a, b) => rank(a) - rank(b))[0]
+}
+
+function todayHtml() {
+  const tries = EXERCISES.flatMap(triesOf)
+  if (!tries.length) return ''
+  const cards = dueCards().length
+  const failed = misses().filter(({ miss }) => !miss.solved).length
+  const part = weakestPart()
+  const practised = tries.some(({ at }) => at >= new Date().setHours(0, 0, 0, 0))
+  const step = (href, text) => `<li><a href="${href}">${text}</a></li>`
+  const steps = [
+    cards && step('#tarjetas', `${cards} ${cards === 1 ? 'tarjeta' : 'tarjetas'}`),
+    failed && step('#repaso', `Repasar ${failed === 1 ? '1 fallo' : `${Math.min(failed, 10)} fallos`}`),
+    !practised && step(`#ejercicio-${nextExercise(part).id}`, `Un ejercicio de la parte ${part}`),
+  ].filter(Boolean).join('')
+  return `<section class="today"><h2>Para hoy</h2>${steps ? `<ol>${steps}</ol>` : '<p>Todo hecho. Si te apetece más, elige abajo.</p>'}</section>`
 }
 
 function renderHome(part) {
@@ -215,6 +259,7 @@ function renderHome(part) {
   const scores = examScores().slice(-4)
   const next = ofPart(part).find(ex => store.drafts[ex.id]) ?? nextExercise(part)
   view.innerHTML = `
+    ${todayHtml()}
     <h1 class="ask">¿Qué parte practicas hoy?</h1>
     <div class="parts">${tabs}</div>
     <a class="next" href="#ejercicio-${next.id}">
@@ -222,7 +267,7 @@ function renderHome(part) {
       <span class="preview" lang="en">${previewHtml(next)}</span>
       <span class="btn">${store.drafts[next.id] ? 'Continuar' : store.results[next.id] ? 'Repetir' : 'Empezar'}</span>
     </a>
-    <a class="exam" href="#simulacro"><strong>${loadExam() ? 'Continuar el simulacro' : 'Simulacro de examen'}</strong><span>${scores.length ? `Tus notas sobre 36: ${scores.join(' · ')}` : 'Como el digital: por partes, con reloj y nota sobre 36'}</span></a>
+    <a class="exam" href="#simulacro"><strong>${loadExam() ? 'Continuar el simulacro' : 'Simulacro de examen'}</strong><span>${scores.length ? `Tus notas sobre 36: ${scores.map(({ total }) => total).join(' · ')}. Último nivel: ${levelOf(scores.at(-1).useOfEnglish).name}` : 'Como el digital: por partes, con reloj y nota sobre 36'}</span></a>
     <h2>Todos los de la parte ${part}</h2>
     <ol class="exercises">${rows}</ol>`
 }
@@ -787,7 +832,7 @@ function renderExam(exam) {
       summary: points => `<p class="by-part">${list.map(ex => {
         const own = all.filter(gap => gap.ex === ex)
         return `<span>Parte ${ex.part}: <b>${sumPoints(own, points)}/${maxPoints(ex)}</b></span>`
-      }).join('')}</p><p>${pace}</p>`,
+      }).join('')}</p>${levelHtml(sumPoints(all.filter(gap => gap.ex.part > 1), points))}<p>${pace}</p>`,
       actions: '<button class="btn primary" id="again">Otro simulacro</button>',
     })
   }
@@ -797,8 +842,8 @@ function renderExam(exam) {
   const tick = () => {
     if (!clock.isConnected) return clearInterval(timer)
     const left = Math.max(0, Math.ceil((startedAt + EXAM_MINUTES * 60000 - Date.now()) / 1000))
-    clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
-    clock.classList.toggle('late', left <= 300)
+    clock.textContent = left > 300 ? `${Math.ceil(left / 60)} min` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+    clock.closest('.exam-top').classList.toggle('late', left <= 60)
     if (!left) { clearInterval(timer); finish() }
   }
   const timer = setInterval(tick, 1000)

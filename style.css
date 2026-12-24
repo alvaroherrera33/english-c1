@@ -84,6 +84,12 @@ kbd { font: 500 .75rem/1 system-ui, sans-serif; opacity: .65; }
 .meter { display: block; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--main); transition: width .25s; }
 
+.today { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1.5rem; }
+.today h2 { margin: 0; font-size: 1rem; }
+.today p { color: var(--soft); }
+.today ol { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.today a { display: flex; align-items: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.today a:hover { background: var(--tint); color: var(--main-ink); }
 .next { display: grid; justify-items: start; gap: .75rem; padding: clamp(1.4rem, 4vw, 2.5rem); border-radius: 18px; background: var(--hero); color: var(--on-hero); text-decoration: none; }
 .next strong { font-size: clamp(1.9rem, 6vw, 3rem); line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
 .preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; max-width: 42rem; font-size: 1.1rem; line-height: 1.7; opacity: .88; }
@@ -146,7 +152,8 @@ span.key { margin-left: .4em; }
 .bar span, .bar button { flex-shrink: 0; white-space: nowrap; }
 .bar .ticks { flex-shrink: 1; }
 #clock { min-width: 3.2em; color: var(--ink); font-size: 1.15rem; font-weight: 700; }
-#clock.late { color: var(--wrong); }
+.exam-top.late { background: var(--wrong-tint); }
+.late #clock { color: var(--wrong); }
 .exam-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 1rem; padding: .6rem 0; background: var(--bg); border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .exam-top #left { margin-right: auto; color: var(--soft); }
 .exam-bar { display: grid; justify-content: stretch; gap: .5rem; padding-block: .6rem; }
