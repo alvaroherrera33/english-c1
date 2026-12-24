@@ -285,7 +285,7 @@ function normalize(text, { d, s }) {
     .replace(/\bcan't\b|\bcan not\b/g, 'cannot').replace(/\bwon't\b/g, 'will not').replace(/n't\b/g, ' not')
     .replace(/'ve\b/g, ' have').replace(/'ll\b/g, ' will').replace(/'re\b/g, ' are').replace(/'m\b/g, ' am')
     .replace(/'d\b/g, d).replace(/'s\b/g, s)
-    .replace(/\bapologiz/g, 'apologis').replace(/\bcanceled\b/g, 'cancelled')
+    .replace(/\bapologiz/g, 'apologis').replace(/\bcanceled\b/g, 'cancelled').trim()
 }
 
 const sameAnswer = (a, b) => AMBIGUOUS.some(reading => normalize(a, reading) === normalize(b, reading))
@@ -299,8 +299,8 @@ function brokenRule({ ex, key }, value) {
     return ex.part === 2 && /['’‘´`]/.test(value) ? 'Aquí no valen las contracciones.' : null
   }
   if (!words.some(word => word.replace(/[.,;:!?]/g, '').toUpperCase() === key)) {
-    return new RegExp(`\\b${key}n['’‘´\`]t\\b`, 'i').test(value)
-      ? `La palabra clave no se puede contraer: escribe «${key.toLowerCase()} not».`
+    return new RegExp(`\\b${key}(n['’‘´\`]t|['’‘´\`][a-z]+)\\b`, 'i').test(value)
+      ? `Escribe ${key} suelta, sin contraer: la palabra clave no se puede cambiar.`
       : `Falta la palabra clave ${key}, sin cambiarla.`
   }
   // 's puede ser posesivo: se cuentan las dos lecturas y basta con que una cumpla.
