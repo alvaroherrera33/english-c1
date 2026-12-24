@@ -118,6 +118,7 @@ h2:has(+ .exercises, + .misses) { margin: 2.5rem 0 .75rem; }
 .gap .blank { display: inline-block; width: 4.5em; }
 .gap.right, .gap.right:hover { background: var(--right-tint); color: var(--right); border-color: var(--right); }
 .gap.wrong, .gap.wrong:hover { background: var(--wrong-tint); color: var(--ink); border-color: var(--wrong); }
+.gap.half, .gap.half:hover { background: var(--mark-tint); color: var(--ink); border-color: var(--mark); }
 .gap s, :is(.gap, .verdict) em { font-weight: 400; }
 .verdict em { font-size: .95rem; color: var(--soft); }
 .key { font-size: .85rem; font-weight: 700; letter-spacing: .04em; color: var(--soft); }
@@ -134,9 +135,21 @@ span.key { margin-left: .4em; }
 .bar .ticks { flex-shrink: 1; }
 #clock { min-width: 3.2em; color: var(--ink); font-size: 1.15rem; font-weight: 700; }
 #clock.late { color: var(--wrong); }
-#clock:not([hidden]) ~ .ticks { display: none; }
-#clock:not([hidden]) ~ #left { margin-right: auto; }
-.exam-part { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 3px solid var(--mark); }
+.exam-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 1rem; padding: .6rem 0; background: var(--bg); border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.exam-top #left { margin-right: auto; color: var(--soft); }
+.exam-bar { display: grid; justify-content: stretch; gap: .5rem; padding-block: .6rem; }
+.questions, .exam-parts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.exam-bar button { position: relative; min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); line-height: 1.2; }
+.exam-bar button:hover { border-color: var(--main); }
+.exam-bar button:disabled { opacity: .4; }
+.exam-bar small { display: block; font-size: .8rem; color: var(--soft); }
+.exam-bar .filled { background: var(--tint); color: var(--main-ink); font-weight: 700; }
+.exam-bar [aria-current], .exam-bar [aria-pressed="true"] { border-color: var(--main); box-shadow: inset 0 0 0 1px var(--main); }
+.exam-bar .flagged::after { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--mark); }
+.exam-part { margin-top: 1.5rem; }
+.exam-part + .exam-part { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 3px solid var(--mark); }
+.exam-part h3 { margin: 1.25rem 0 -.75rem; font-family: var(--reading); font-size: 1.35rem; }
+main:has(.exam-bar) .write input { scroll-margin-block: 5rem 9rem; }
 .exam-part .task { margin-top: .35rem; }
 #quit { margin-top: 2rem; }
 
@@ -154,6 +167,7 @@ span.key { margin-left: .4em; }
 .result p + p { margin-top: .4rem; }
 .marks button { min-height: 44px; padding: 0; border: 2px solid rgb(255 255 255 / .55); border-radius: 8px; background: none; color: inherit; font-weight: 600; }
 .marks .wrong { border-color: var(--mark); color: var(--mark); }
+.marks .half { border-color: var(--mark); background: var(--mark); color: var(--on-mark); }
 .marks .right { border-color: #fff; background: #fff; color: #43225a; }
 .marks button:focus-visible { outline-color: var(--mark); }
 #review h2 { margin: 2.5rem 0 .75rem; }
@@ -165,10 +179,12 @@ span.key { margin-left: .4em; }
 .why summary { display: flex; align-items: baseline; gap: .75rem; padding: .8rem 0; border-radius: 6px; font-size: 1.2rem; }
 .why summary small { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 6px; background: var(--right-tint); color: var(--right); font-size: .875rem; font-weight: 700; line-height: 1.75rem; text-align: center; }
 .why .wrong summary small { background: var(--wrong-tint); color: var(--wrong); }
+.why .half summary small { background: var(--mark-tint); color: var(--mark-ink); }
 .verdict { flex: 1; }
 .meaning { font-size: 1.05rem; }
 .quote { color: var(--soft); }
 .trap { padding-left: .75rem; border-left: 2px solid var(--wrong); }
+.halves { padding-left: .75rem; border-left: 2px solid var(--mark); }
 mark { padding: 0 .2em; border-radius: 4px; background: var(--mark-tint); color: var(--mark-ink); font-weight: 700; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
 
